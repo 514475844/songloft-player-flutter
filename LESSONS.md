@@ -10,6 +10,12 @@
 
 ## 条目
 
+### 启动导航要等认证和配置就绪
+
+- 范围为 Flutter 启动和首次登录，工作树基线 `c587fea`。实现初版在 Docker Chrome 无凭证启动时先请求 Tab 配置和插件列表并收到 401。随后登录 HTTP 200，已配置的首选插件未收到探测请求，界面进入内置首页。[songloft-org/songloft#598](https://github.com/songloft-org/songloft/issues/598)
+- Shell 等认证就绪再读取导航数据，登录成功刷新两份数据，由 GoRouter 统一进入启动路由。Docker Chrome 复测首次登录和已登录刷新，两次均跳过返回 404 的插件并渲染下一个插件。手动点击「首页」打开内置页。
+- Seen 1× (2026-11-30)。
+
 ### DLNA 升级后核对实际 SOAP 请求的转义层级
 
 - Flutter 基线 `281bd60` 的旧依赖快照仍使用 `dlna_dart 0.1.1`，全新解析选中 `0.1.3`。上游从 0.1.2 起编码 DIDL 字符串。客户端继续额外编码，导致已有回归解开 SOAP 后无法解析 `CurrentURIMetaData`。 [上游变更记录](https://pub.dev/packages/dlna_dart/changelog)

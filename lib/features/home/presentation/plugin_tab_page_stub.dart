@@ -28,11 +28,13 @@ external bool _objectIs(JSAny? a, JSAny? b);
 class PluginTabPage extends ConsumerStatefulWidget {
   final String entryPath;
   final bool isActive;
+  final VoidCallback? onInitialLoadFailed;
 
   const PluginTabPage({
     super.key,
     required this.entryPath,
     this.isActive = true,
+    this.onInitialLoadFailed,
   });
 
   /// 插件 iframe 指针事件是否被宿主浮层挂起（songloft-org/songloft#451）。
@@ -154,6 +156,7 @@ class _PluginTabPageState extends ConsumerState<PluginTabPage> {
               ..style.width = '100%'
               ..style.height = '100%';
         state._iframe = iframe;
+        var initialLoadPending = true;
         // 宿主浮层挂起期间重建的新 iframe 立即应用挂起态（#451）。
         state._applyPointerEvents();
         // 文档就绪后补推色板（没有 URL 通道，见 `_syncTheme`）。
@@ -163,8 +166,15 @@ class _PluginTabPageState extends ConsumerState<PluginTabPage> {
         iframe.onLoad.listen((_) {
           final s = _activeStates[entryPath];
           if (s == null || s._iframe != iframe) return;
+          initialLoadPending = false;
           s._lastPushedThemeSig = null;
           s._syncTheme();
+        });
+        iframe.onError.listen((_) {
+          final s = _activeStates[entryPath];
+          if (s == null || s._iframe != iframe || !initialLoadPending) return;
+          initialLoadPending = false;
+          s.widget.onInitialLoadFailed?.call();
         });
         // #278 抖动诊断（仅 flutter.web_debug_console=true 时生效，生产零副作用）
         attachPluginIframeDiagnostics(iframe, 'tab:$entryPath', viewId);

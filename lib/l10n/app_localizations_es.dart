@@ -965,8 +965,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se oculta al desactivarlo; esta preferencia se restaura al volver a activarlo';
 
   @override
-  String get jspluginNavigationOrder =>
-      'Orden de complementos en la navegación';
+  String get jspluginNavigationOrder => 'Orden de navegación';
+
+  @override
+  String get jspluginNavigationStartHint =>
+      'La aplicación abre la primera pestaña disponible.';
+
+  @override
+  String get jspluginNavigationStartFailed =>
+      'No se pudo cargar un complemento de inicio. Se abrió la siguiente pestaña disponible.';
 
   @override
   String get jspluginKeepAlive => 'Mantener en ejecución';

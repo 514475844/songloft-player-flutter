@@ -161,16 +161,22 @@ class PluginTabEntry {
 
 /// 底部导航栏 Tab 配置
 class TabConfig {
+  static const homeKey = 'home';
+  static const libraryKey = 'library';
+  static String pluginKey(String entryPath) => 'plugin:$entryPath';
+
   final bool showHome;
   final bool showLibrary;
   final bool showPlaylists;
   final List<PluginTabEntry> pluginTabs;
+  final List<String>? navigationOrder;
 
   TabConfig({
     this.showHome = true,
     required this.showLibrary,
     required this.showPlaylists,
     required this.pluginTabs,
+    this.navigationOrder,
   });
 
   factory TabConfig.defaultConfig() =>
@@ -181,6 +187,8 @@ class TabConfig {
       showHome: json['show_home'] as bool? ?? true,
       showLibrary: json['show_library'] as bool? ?? true,
       showPlaylists: json['show_playlists'] as bool? ?? true,
+      navigationOrder:
+          (json['navigation_order'] as List?)?.whereType<String>().toList(),
       pluginTabs:
           (json['plugin_tabs'] as List?)
               ?.map((e) => PluginTabEntry.fromJson(e as Map<String, dynamic>))
@@ -194,6 +202,7 @@ class TabConfig {
     'show_library': showLibrary,
     'show_playlists': showPlaylists,
     'plugin_tabs': pluginTabs.map((e) => e.toJson()).toList(),
+    if (navigationOrder != null) 'navigation_order': navigationOrder,
   };
 
   TabConfig copyWith({
@@ -201,12 +210,23 @@ class TabConfig {
     bool? showLibrary,
     bool? showPlaylists,
     List<PluginTabEntry>? pluginTabs,
+    List<String>? navigationOrder,
   }) => TabConfig(
     showHome: showHome ?? this.showHome,
     showLibrary: showLibrary ?? this.showLibrary,
     showPlaylists: showPlaylists ?? this.showPlaylists,
     pluginTabs: pluginTabs ?? this.pluginTabs,
+    navigationOrder: navigationOrder ?? this.navigationOrder,
   );
+
+  List<String> get orderedNavigationKeys {
+    final defaults = {
+      homeKey,
+      libraryKey,
+      ...pluginTabs.map((tab) => pluginKey(tab.entryPath)),
+    };
+    return {...?navigationOrder, ...defaults}.where(defaults.contains).toList();
+  }
 
   int get maxVisibleTabs => showHome ? 12 : 11;
 

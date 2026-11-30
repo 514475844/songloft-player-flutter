@@ -914,7 +914,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get jspluginNavigationDisabledHint => '插件停用时隐藏入口，重新启用后恢复此选择';
 
   @override
-  String get jspluginNavigationOrder => '导航栏插件排序';
+  String get jspluginNavigationOrder => '导航排序';
+
+  @override
+  String get jspluginNavigationStartHint => '启动时进入第一个可用的导航项。';
+
+  @override
+  String get jspluginNavigationStartFailed => '启动插件加载失败，已打开下一项可用导航。';
 
   @override
   String get jspluginKeepAlive => '常驻运行';

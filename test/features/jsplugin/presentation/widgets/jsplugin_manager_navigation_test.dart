@@ -69,6 +69,11 @@ class _DefaultTabs extends TabConfigNotifier {
 }
 
 void main() {
+  final pluginTitle = find.descendant(
+    of: find.byKey(const ValueKey('plugin-entry-7')),
+    matching: find.text('歌曲下载 & Test'),
+  );
+
   Future<GoRouter> pumpManager(
     WidgetTester tester,
     JSPlugin subject, {
@@ -125,7 +130,7 @@ void main() {
       AppConfig.basePath = previousPath;
     });
     final router = await pumpManager(tester, plugin());
-    await tester.tap(find.text('歌曲下载 & Test'));
+    await tester.tap(pluginTitle);
     await tester.pumpAndSettle();
     expect(find.text('Plugin page'), findsOneWidget);
     final location = router.state.uri;
@@ -137,7 +142,7 @@ void main() {
     expect(location.queryParameters['name'], '歌曲下载 & Test');
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.text('歌曲下载 & Test'), findsOneWidget);
+    expect(pluginTitle, findsOneWidget);
   });
 
   for (final subject in [
@@ -150,7 +155,7 @@ void main() {
       tester,
     ) async {
       final router = await pumpManager(tester, subject);
-      await tester.tap(find.text('歌曲下载 & Test'));
+      await tester.tap(pluginTitle);
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/settings/plugins');
     });

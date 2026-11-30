@@ -10,6 +10,12 @@ Include rule, scope, full owner/repo#number, failure/fix commit SHAs, actual val
 
 ## Entries
 
+### Wait for authentication and configuration before choosing the startup tab
+
+- Scope is Flutter startup and first login, worktree baseline `c587fea`. In the first implementation, Docker Chrome started without credentials and received 401 from the tab configuration and plugin list endpoints. Login returned HTTP 200 and opened the built-in Home. The configured startup plugin received no probe. [songloft-org/songloft#598](https://github.com/songloft-org/songloft/issues/598)
+- Wait for authentication before the shell reads navigation data, refresh both queries after sign-in, and let GoRouter enter the launch route. In Docker Chrome, the first login and authenticated reload both skipped a plugin that returned 404 and rendered the next plugin. Selecting Home opened the built-in page.
+- Seen 1× (2026-11-30).
+
 ### Verify SOAP escaping on the wire after DLNA dependency upgrades
 
 - The existing dependency snapshot at Flutter baseline `281bd60` used `dlna_dart 0.1.1`. A fresh resolution selected `0.1.3`. Upstream has encoded the DIDL string since 0.1.2. The additional client encoding left the existing regression unable to parse `CurrentURIMetaData` after decoding SOAP. [Upstream changelog](https://pub.dev/packages/dlna_dart/changelog)

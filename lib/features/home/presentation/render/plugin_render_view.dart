@@ -40,6 +40,7 @@ class PluginRenderView extends StatefulWidget {
   ///
   /// 注意会被多次调用：重试或窗口重新可见都会重建渲染面，宿主应覆盖旧引用。
   final void Function(PluginRenderController controller) onControllerReady;
+  final VoidCallback? onInitialLoadFailed;
 
   const PluginRenderView({
     super.key,
@@ -47,6 +48,7 @@ class PluginRenderView extends StatefulWidget {
     required this.theme,
     required this.engine,
     required this.onControllerReady,
+    this.onInitialLoadFailed,
     this.useHybridComposition = true,
     this.isActive = true,
   });
@@ -61,6 +63,7 @@ class _PluginRenderViewState extends State<PluginRenderView>
 
   Timer? _loadTimer;
   bool _isLoading = true;
+  bool _initialLoadFinished = false;
   String? _errorMessage;
 
   /// 应用是否处于可见状态（`AppLifecycleState.hidden` 时为 false）。
@@ -148,6 +151,7 @@ class _PluginRenderViewState extends State<PluginRenderView>
         _isLoading = false;
         _errorMessage = AppLocalizations.of(context).homePluginLoadTimeout;
       });
+      _notifyInitialLoadFailed();
     });
   }
 
@@ -164,6 +168,7 @@ class _PluginRenderViewState extends State<PluginRenderView>
     _loadTimer?.cancel();
     _loadTimer = null;
     if (!mounted) return;
+    _initialLoadFinished = true;
     setState(() {
       _isLoading = false;
       _errorMessage = null;
@@ -178,6 +183,13 @@ class _PluginRenderViewState extends State<PluginRenderView>
       _isLoading = false;
       _errorMessage = message;
     });
+    _notifyInitialLoadFailed();
+  }
+
+  void _notifyInitialLoadFailed() {
+    if (_initialLoadFinished) return;
+    _initialLoadFinished = true;
+    widget.onInitialLoadFailed?.call();
   }
 
   void _retry() {

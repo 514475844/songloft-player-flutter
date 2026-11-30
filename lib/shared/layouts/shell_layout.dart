@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../core/a11y/web_semantics_controller.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/responsive.dart';
 import '../../core/updater/patch_update_dialog.dart';
+import '../../core/utils/webview_support.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/home/presentation/plugin_tab_page.dart';
@@ -228,6 +230,10 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final status = ref.watch(authStateProvider.select((state) => state.status));
+    if (status != AuthStatus.authenticated) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final tabConfigAsync = ref.watch(tabConfigProvider);
     final tabConfig = tabConfigAsync.value ?? TabConfig.defaultConfig();
     // 只在导航相关字段（活跃插件的 entryPath/名称/图标）实际变化时才触发重建。
@@ -254,31 +260,34 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     );
 
     // 获取当前路由位置
-    final location = GoRouterState.of(context).uri.path;
+    final uri = GoRouterState.of(context).uri;
+    final location = uri.path;
     if (location == AppRoutes.home) {
+      final launch =
+          uri.queryParameters['launch'] == 'true' || !tabConfig.showHome;
       final waitingForPlugins =
-          !tabConfig.showHome &&
-          !tabConfig.showLibrary &&
+          launch &&
           tabConfig.pluginTabs.isNotEmpty &&
-          ref.watch(
-            jsPluginsProvider.select((v) => !v.hasValue && !v.hasError),
-          );
-      if ((!tabConfigAsync.hasValue && !tabConfigAsync.hasError) ||
+          ref.watch(jsPluginsProvider.select((v) => v.isLoading));
+      if ((launch && tabConfigAsync.isLoading) ||
+          (!tabConfigAsync.hasValue && !tabConfigAsync.hasError) ||
           waitingForPlugins) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
-      if (!tabConfig.showHome) {
-        final router = GoRouter.of(context);
-        final destination = activeDest.indexToRoute.first;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted &&
-              router.routeInformationProvider.value.uri.path ==
-                  AppRoutes.home &&
-              ref.read(tabConfigProvider).value?.showHome == false) {
-            Router.neglect(context, () => router.go(destination));
-          }
-        });
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (launch) {
+        final api = ref.watch(jsPluginApiProvider);
+        final after = uri.queryParameters['after'];
+        final routes = activeDest.indexToRoute;
+        final remaining =
+            after == null
+                ? routes
+                : routes.skip(routes.indexOf(after) + 1).toList();
+        return _StartupDestination(
+          key: ValueKey((api, uri, remaining.join('\n'))),
+          routes: remaining,
+          source: uri,
+          api: api,
+        );
       }
     }
     final currentIndex = _getCurrentIndex(location, activeDest);
@@ -326,6 +335,18 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
 
     final currentEntryPath =
         isPluginTab ? location.replaceFirst('/plugin-tab/', '') : null;
+    final startupPlugin =
+        isPluginTab && uri.queryParameters['launch'] == 'true';
+    void onStartupPluginFailed() {
+      if (!mounted) return;
+      final router = GoRouter.of(context);
+      if (router.routeInformationProvider.value.uri != uri) return;
+      final fallback = Uri(
+        path: AppRoutes.home,
+        queryParameters: {'launch': 'true', 'after': location},
+      );
+      Router.neglect(context, () => router.go(fallback.toString()));
+    }
 
     // 构建 body：
     // - Web + 移动端（Android/iOS）：插件 tab 通过 Offstage 持久化保活。
@@ -384,6 +405,10 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                   key: _pluginTabKey(ep),
                   entryPath: ep,
                   isActive: currentEntryPath == ep,
+                  onInitialLoadFailed:
+                      startupPlugin && currentEntryPath == ep
+                          ? onStartupPluginFailed
+                          : null,
                 ),
               ),
           ],
@@ -404,6 +429,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
             key: ValueKey('plugin-active-$currentEntryPath'),
             entryPath: currentEntryPath,
             isActive: true,
+            onInitialLoadFailed: startupPlugin ? onStartupPluginFailed : null,
           ),
         ],
       );
@@ -446,4 +472,76 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         return const WidescreenSidePlayer();
     }
   }
+}
+
+class _StartupDestination extends StatefulWidget {
+  final List<String> routes;
+  final Uri source;
+  final JSPluginApi api;
+
+  const _StartupDestination({
+    super.key,
+    required this.routes,
+    required this.source,
+    required this.api,
+  });
+
+  @override
+  State<_StartupDestination> createState() => _StartupDestinationState();
+}
+
+class _StartupDestinationState extends State<_StartupDestination> {
+  final _cancelToken = CancelToken();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_openFirstAvailable());
+    });
+  }
+
+  @override
+  void dispose() {
+    _cancelToken.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openFirstAvailable() async {
+    var skippedPlugin = widget.source.queryParameters.containsKey('after');
+    for (final route in widget.routes) {
+      const pluginPrefix = '/plugin-tab/';
+      final plugin = route.startsWith(pluginPrefix);
+      if (plugin) {
+        final available =
+            (kIsWeb || isWebViewPlatformAvailable()) &&
+            await widget.api.checkNavigationEntry(
+              route.substring(pluginPrefix.length),
+              _cancelToken,
+            );
+        if (!mounted) return;
+        if (!available) {
+          skippedPlugin = true;
+          continue;
+        }
+      }
+      final router = GoRouter.of(context);
+      if (router.routeInformationProvider.value.uri != widget.source) return;
+      if (skippedPlugin) {
+        ResponsiveSnackBar.showError(
+          context,
+          message: AppLocalizations.of(context).jspluginNavigationStartFailed,
+        );
+      }
+      Router.neglect(
+        context,
+        () => router.go(plugin ? '$route?launch=true' : route),
+      );
+      return;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }

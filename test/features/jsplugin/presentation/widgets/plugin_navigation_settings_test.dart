@@ -102,14 +102,8 @@ void main() {
               child:
                   manager
                       ? const JSPluginManager()
-                      : Column(
-                        children: [
-                          for (final plugin in plugins)
-                            PluginNavigationToggle(plugin: plugin),
-                          const BuiltInNavigationSettings(),
-                          const PluginNavigationOrder(),
-                          const NavigationSummary(),
-                        ],
+                      : const Column(
+                        children: [NavigationOrder(), NavigationSummary()],
                       ),
             ),
           ),
@@ -127,7 +121,7 @@ void main() {
   SwitchListTile toggle(WidgetTester tester, int id) =>
       tester.widget(find.byKey(ValueKey('plugin-navigation-$id')));
 
-  testWidgets('内置导航位于插件管理下方，保存曲库开关保留全部插件偏好', (tester) async {
+  testWidgets('统一导航位于插件管理下方，保存曲库开关保留全部插件偏好', (tester) async {
     final api = _SettingsApi(
       TabConfig(
         showLibrary: true,
@@ -141,10 +135,7 @@ void main() {
     ], manager: true);
     final children =
         tester.widget<ExpansionTile>(find.byType(ExpansionTile).first).children;
-    expect(
-      children.indexWhere((w) => w is BuiltInNavigationSettings),
-      lessThan(children.indexWhere((w) => w is PluginNavigationOrder)),
-    );
+    expect(children.whereType<NavigationOrder>(), hasLength(1));
     expect(children.last, isA<NavigationSummary>());
     final library = find.byKey(const ValueKey('tab-toggle-library'));
     await tester.ensureVisible(library);
@@ -161,7 +152,7 @@ void main() {
   testWidgets('无插件时可关闭首页和曲库，并恢复首页', (tester) async {
     final api = _SettingsApi(TabConfig.defaultConfig());
     await pump(tester, api, [], manager: true);
-    expect(find.text('内置导航'), findsOneWidget);
+    expect(find.text('导航排序'), findsOneWidget);
     expect(find.textContaining('设置固定显示'), findsOneWidget);
     final home = find.byKey(const ValueKey('tab-toggle-home'));
     await tester.ensureVisible(home);
@@ -255,12 +246,29 @@ void main() {
     await pump(tester, api, plugins);
     tester
         .widget<ReorderableListView>(find.byType(ReorderableListView))
-        .onReorderItem!(0, 1);
+        .onReorderItem!(3, 0);
     await tester.pumpAndSettle();
     expect(api.saved.pluginTabs.map((e) => e.entryPath), [
       'plugin3',
       'plugin2',
       'plugin1',
+    ]);
+    expect(api.saved.orderedNavigationKeys, [
+      'plugin:plugin3',
+      'home',
+      'library',
+      'plugin:plugin2',
+      'plugin:plugin1',
+    ]);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(NavigationOrder)),
+    );
+    expect(ActiveDestinations.compute(api.saved, plugins, l10n).indexToRoute, [
+      '/plugin-tab/plugin3',
+      '/',
+      '/library',
+      '/plugin-tab/plugin1',
+      '/settings',
     ]);
     plugins[1] = _plugin(2);
     expect(api.saved.activeEntries(plugins).map((e) => e.entryPath), [
@@ -350,7 +358,7 @@ void main() {
     expect(container.read(jsPluginsProvider).hasError, isTrue);
     expect(toggle(tester, 1).onChanged, isNull);
     final handle = tester.widget<ReorderableDragStartListener>(
-      find.byType(ReorderableDragStartListener),
+      find.byKey(const ValueKey('tab-order-handle-plugin1')),
     );
     expect(handle.enabled, isFalse);
     expect(api.writes, isEmpty);
@@ -463,8 +471,8 @@ void main() {
         manager: true,
       );
       expect(find.text('启用插件'), findsOneWidget);
-      expect(find.text('显示在导航栏'), findsOneWidget);
-      expect(find.text('导航栏插件排序'), findsOneWidget);
+      expect(find.byKey(const ValueKey('plugin-navigation-1')), findsOneWidget);
+      expect(find.text('导航排序'), findsOneWidget);
       final l10n = AppLocalizations.of(
         tester.element(find.byType(JSPluginManager)),
       );
@@ -492,6 +500,6 @@ void main() {
       _plugin(1, path: ''),
     ], manager: true);
     expect(find.text('启用插件'), findsOneWidget);
-    expect(find.text('显示在导航栏'), findsNothing);
+    expect(find.byKey(const ValueKey('plugin-navigation-1')), findsNothing);
   });
 }

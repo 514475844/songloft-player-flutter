@@ -1728,8 +1728,20 @@ abstract class AppLocalizations {
   /// No description provided for @jspluginNavigationOrder.
   ///
   /// In zh, this message translates to:
-  /// **'导航栏插件排序'**
+  /// **'导航排序'**
   String get jspluginNavigationOrder;
+
+  /// No description provided for @jspluginNavigationStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时进入第一个可用的导航项。'**
+  String get jspluginNavigationStartHint;
+
+  /// No description provided for @jspluginNavigationStartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动插件加载失败，已打开下一项可用导航。'**
+  String get jspluginNavigationStartFailed;
 
   /// No description provided for @jspluginKeepAlive.
   ///

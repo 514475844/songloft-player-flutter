@@ -131,8 +131,7 @@ class _JSPluginManagerState extends ConsumerState<JSPluginManager> {
                 ),
               ),
         ),
-        const BuiltInNavigationSettings(),
-        const PluginNavigationOrder(),
+        const NavigationOrder(),
         const NavigationSummary(),
       ],
     );
@@ -808,6 +807,7 @@ class _JSPluginItemState extends ConsumerState<_JSPluginItem> {
     }
 
     return InkWell(
+      key: ValueKey('plugin-entry-${plugin.id}'),
       onTap: _canOpen ? _openPlugin : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -892,10 +892,6 @@ class _JSPluginItemState extends ConsumerState<_JSPluginItem> {
                           ref.watch(jsPluginsProvider).isLoading
                       ? null
                       : (_) => _togglePlugin(),
-            ),
-            PluginNavigationToggle(
-              plugin: plugin,
-              busy: _isToggling || _isDeleting || _isForceUpdating,
             ),
             // 第 4 行 —— 主页链接（仅桌面端）
             if (!isMobile &&

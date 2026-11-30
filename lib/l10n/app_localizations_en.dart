@@ -956,7 +956,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hidden while disabled; this choice is restored when the plugin is enabled again';
 
   @override
-  String get jspluginNavigationOrder => 'Plugin navigation order';
+  String get jspluginNavigationOrder => 'Navigation order';
+
+  @override
+  String get jspluginNavigationStartHint =>
+      'The app opens the first available tab.';
+
+  @override
+  String get jspluginNavigationStartFailed =>
+      'A startup plugin could not load. Opened the next available tab.';
 
   @override
   String get jspluginKeepAlive => 'Keep Running';

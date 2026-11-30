@@ -21,11 +21,13 @@ import 'render/plugin_render_view.dart';
 class PluginTabPage extends ConsumerStatefulWidget {
   final String entryPath;
   final bool isActive;
+  final VoidCallback? onInitialLoadFailed;
 
   const PluginTabPage({
     super.key,
     required this.entryPath,
     this.isActive = true,
+    this.onInitialLoadFailed,
   });
 
   @override
@@ -108,6 +110,7 @@ class _PluginTabPageState extends ConsumerState<PluginTabPage> {
                   // 会让 overlay 重建异常、把底部 NavigationBar 抹成黑块，故用
                   // Virtual Display（songloft-org/songloft#273）。
                   useHybridComposition: false,
+                  onInitialLoadFailed: widget.onInitialLoadFailed,
                   onControllerReady: (controller) {
                     _renderController = controller;
                     PluginTabBackRegistry.register(widget.entryPath, () {

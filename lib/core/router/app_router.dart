@@ -44,6 +44,7 @@ String? _pluginEntryPathFromUrl(String url) {
 class AppRoutes {
   static const String login = '/login';
   static const String home = '/';
+  static const String launch = '/?launch=true';
   static const String library = '/library';
   static const String playlists = '/playlists';
   static const String playlistDetail = '/playlists/:id';
@@ -86,7 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     observers: [screenAwakeRouteObserver],
     navigatorKey: rootNavigatorKey,
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.launch,
     debugLogDiagnostics: true,
     refreshListenable: authChangeNotifier,
     redirect: (context, state) {
@@ -107,9 +108,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return AppRoutes.login;
       }
 
-      // 已认证且在登录页面，跳转到首页
+      // 已认证且在登录页面，解析本次启动的导航目标。
       if (isAuthenticated && isLoggingIn) {
-        return AppRoutes.home;
+        return AppRoutes.launch;
       }
 
       // 其他情况不做跳转

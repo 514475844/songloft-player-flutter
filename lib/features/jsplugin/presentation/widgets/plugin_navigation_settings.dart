@@ -26,15 +26,11 @@ Future<void> _saveNavigationConfig(
 }
 
 /// 导航偏好独立于插件运行状态；停用时保留选择，启用后恢复。
-class PluginNavigationToggle extends ConsumerWidget {
+class _PluginNavigationToggle extends ConsumerWidget {
   final JSPlugin plugin;
   final bool busy;
 
-  const PluginNavigationToggle({
-    super.key,
-    required this.plugin,
-    this.busy = false,
-  });
+  const _PluginNavigationToggle({required this.plugin, this.busy = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,7 +60,12 @@ class PluginNavigationToggle extends ConsumerWidget {
       key: ValueKey('plugin-navigation-${plugin.id}'),
       contentPadding: EdgeInsets.zero,
       dense: true,
-      title: Text(l10n.jspluginShowInNavigation),
+      title: Text(plugin.displayName),
+      secondary: PluginNavIcon(
+        iconUrl: plugin.iconUrl,
+        size: 24,
+        fallbackIcon: const Icon(Icons.extension_outlined),
+      ),
       subtitle: Text(
         !plugin.isActive
             ? l10n.jspluginNavigationDisabledHint
@@ -96,76 +97,6 @@ class PluginNavigationToggle extends ConsumerWidget {
                   config.copyWith(pluginTabs: tabs),
                 );
               },
-    );
-  }
-}
-
-class BuiltInNavigationSettings extends ConsumerWidget {
-  const BuiltInNavigationSettings({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final configAsync = ref.watch(tabConfigProvider);
-    final pluginsAsync = ref.watch(jsPluginsProvider);
-    final config = configAsync.value;
-    final atLimit =
-        config != null &&
-        config.visibleTabCount(pluginsAsync.value ?? []) >=
-            config.maxVisibleTabs;
-    final ready =
-        !ref.watch(tabConfigSavingProvider) &&
-        configAsync.hasValue &&
-        !configAsync.isLoading &&
-        !configAsync.hasError &&
-        pluginsAsync.hasValue &&
-        !pluginsAsync.isLoading &&
-        !pluginsAsync.hasError;
-    return Column(
-      children: [
-        const Divider(height: 1),
-        ListTile(
-          leading: const Icon(Icons.tab_outlined),
-          title: Text(l10n.jspluginBuiltInNavigation),
-        ),
-        if (configAsync.hasError)
-          ListTile(
-            title: Text(l10n.commonLoadFailed),
-            trailing: TextButton(
-              onPressed: () => ref.invalidate(tabConfigProvider),
-              child: Text(l10n.commonRetry),
-            ),
-          ),
-        SwitchListTile(
-          key: const ValueKey('tab-toggle-home'),
-          secondary: const Icon(Icons.home_outlined),
-          title: Text(l10n.jspluginShowHomeInNavigation),
-          value: config?.showHome ?? true,
-          onChanged:
-              !ready || config == null
-                  ? null
-                  : (value) => _saveNavigationConfig(
-                    context,
-                    ref,
-                    config.copyWith(showHome: value),
-                  ),
-        ),
-        SwitchListTile(
-          key: const ValueKey('tab-toggle-library'),
-          secondary: const Icon(Icons.library_music_outlined),
-          title: Text(l10n.jspluginShowLibraryInNavigation),
-          subtitle: Text(l10n.jspluginLibraryNavigationHint),
-          value: config?.showLibrary ?? false,
-          onChanged:
-              !ready || config == null || (atLimit && !config.showLibrary)
-                  ? null
-                  : (value) => _saveNavigationConfig(
-                    context,
-                    ref,
-                    config.copyWith(showLibrary: value),
-                  ),
-        ),
-      ],
     );
   }
 }
@@ -202,89 +133,153 @@ class NavigationSummary extends ConsumerWidget {
   }
 }
 
-class PluginNavigationOrder extends ConsumerWidget {
-  const PluginNavigationOrder({super.key});
+class NavigationOrder extends ConsumerWidget {
+  const NavigationOrder({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final configAsync = ref.watch(tabConfigProvider);
     final pluginsAsync = ref.watch(jsPluginsProvider);
-    if (configAsync.hasError) return const SizedBox.shrink();
     final config = configAsync.value;
-    if (config == null) return const SizedBox.shrink();
     final plugins = pluginsAsync.value ?? <JSPlugin>[];
-    final entries = config.activeEntries(plugins);
-    if (entries.isEmpty) return const SizedBox.shrink();
-    final saving =
+    final byKey = {
+      for (final plugin in plugins)
+        if (plugin.entryPath case final path? when path.isNotEmpty)
+          TabConfig.pluginKey(path): plugin,
+    };
+    final keys = config?.orderedNavigationKeys ?? const <String>[];
+    final configured = keys.toSet();
+    final sortable = [
+      for (final key in keys)
+        if (key == TabConfig.homeKey ||
+            key == TabConfig.libraryKey ||
+            byKey[key]?.isActive == true)
+          key,
+    ];
+    final busy =
         ref.watch(tabConfigSavingProvider) ||
         configAsync.isLoading ||
-        pluginsAsync.hasError ||
-        pluginsAsync.isLoading;
-    final colorScheme = Theme.of(context).colorScheme;
+        configAsync.hasError ||
+        !pluginsAsync.hasValue ||
+        pluginsAsync.isLoading ||
+        pluginsAsync.hasError;
+    final atLimit =
+        config != null &&
+        config.visibleTabCount(plugins) >= config.maxVisibleTabs;
+
+    Widget control(String key) {
+      final plugin = byKey[key];
+      if (plugin != null) {
+        return _PluginNavigationToggle(plugin: plugin, busy: busy);
+      }
+      final home = key == TabConfig.homeKey;
+      final shown = home ? config!.showHome : config!.showLibrary;
+      return SwitchListTile(
+        key: ValueKey(home ? 'tab-toggle-home' : 'tab-toggle-library'),
+        contentPadding: EdgeInsets.zero,
+        secondary: Icon(
+          home ? Icons.home_outlined : Icons.library_music_outlined,
+        ),
+        title: Text(home ? l10n.navHome : l10n.navLibrary),
+        value: shown,
+        onChanged:
+            busy || (!home && !shown && atLimit)
+                ? null
+                : (visible) => _saveNavigationConfig(
+                  context,
+                  ref,
+                  home
+                      ? config.copyWith(showHome: visible)
+                      : config.copyWith(showLibrary: visible),
+                ),
+      );
+    }
 
     return Column(
+      key: const ValueKey('navigation-order'),
       children: [
         const Divider(height: 1),
         ListTile(
           leading: const Icon(Icons.reorder),
           title: Text(l10n.jspluginNavigationOrder),
+          subtitle: Text(l10n.jspluginNavigationStartHint),
         ),
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
-          itemCount: entries.length,
-          onReorderItem: (oldIndex, newIndex) {
-            if (saving) return;
-            final reordered = List<PluginTabEntry>.from(entries);
-            reordered.insert(newIndex, reordered.removeAt(oldIndex));
-            final activePaths = entries.map((e) => e.entryPath).toSet();
-            var activeIndex = 0;
-            // 替换可见条目的槽位，保留停用插件原来的位置与显示偏好。
-            final tabs = [
-              for (final entry in config.pluginTabs)
-                if (activePaths.contains(entry.entryPath))
-                  reordered[activeIndex++]
-                else
-                  entry,
-            ];
-            _saveNavigationConfig(
-              context,
-              ref,
-              config.copyWith(pluginTabs: tabs),
-            );
-          },
-          proxyDecorator:
-              (child, index, animation) => Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(12),
-                child: child,
-              ),
-          itemBuilder: (context, index) {
-            final entry = entries[index];
-            final plugin = plugins.firstWhere(
-              (p) => p.entryPath == entry.entryPath,
-            );
-            return ListTile(
-              key: ValueKey(entry.entryPath),
-              leading: PluginNavIcon(
-                iconUrl: plugin.iconUrl,
-                size: 24,
-                fallbackIcon: const Icon(Icons.extension_outlined),
-              ),
-              title: Text(plugin.displayName),
-              trailing: ReorderableDragStartListener(
-                index: index,
-                enabled: !saving,
-                child: Icon(
-                  Icons.drag_handle,
-                  color: colorScheme.onSurfaceVariant,
+        if (configAsync.hasError)
+          ListTile(
+            title: Text(l10n.commonLoadFailed),
+            trailing: TextButton(
+              onPressed: () => ref.invalidate(tabConfigProvider),
+              child: Text(l10n.commonRetry),
+            ),
+          ),
+        if (config != null && !configAsync.hasError)
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            itemCount: sortable.length,
+            onReorderItem: (oldIndex, newIndex) {
+              if (busy) return;
+              final reordered = List<String>.of(sortable);
+              reordered.insert(newIndex, reordered.removeAt(oldIndex));
+              final moving = sortable.toSet();
+              var index = 0;
+              final order = [
+                for (final key in keys)
+                  moving.contains(key) ? reordered[index++] : key,
+              ];
+              final tabs = {
+                for (final tab in config.pluginTabs)
+                  TabConfig.pluginKey(tab.entryPath): tab,
+              };
+              _saveNavigationConfig(
+                context,
+                ref,
+                config.copyWith(
+                  navigationOrder: order,
+                  pluginTabs: [
+                    for (final key in order)
+                      if (tabs[key] case final tab?) tab,
+                  ],
                 ),
-              ),
-            );
-          },
-        ),
+              );
+            },
+            proxyDecorator:
+                (child, index, animation) => Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(12),
+                  child: child,
+                ),
+            itemBuilder: (context, index) {
+              final key = sortable[index];
+              return Row(
+                key: ValueKey(key),
+                children: [
+                  Expanded(child: control(key)),
+                  ReorderableDragStartListener(
+                    key: ValueKey(
+                      'tab-order-handle-${byKey[key]?.entryPath ?? key}',
+                    ),
+                    index: index,
+                    enabled: !busy,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Icon(
+                        Icons.drag_handle,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          )
+        else
+          for (final key in sortable) control(key),
+        for (final entry in byKey.entries)
+          if (!configured.contains(entry.key) || !entry.value.isActive)
+            _PluginNavigationToggle(plugin: entry.value, busy: busy),
       ],
     );
   }

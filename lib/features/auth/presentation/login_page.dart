@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../config/app_config.dart';
@@ -14,7 +13,6 @@ import '../../../core/network/base_url_provider.dart';
 import '../../../core/network/insecure_tls_provider.dart';
 import '../../../core/network/server_entry.dart';
 import '../../../core/network/servers_provider.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/storage/secure_storage.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -137,11 +135,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     ref.listen<AuthState>(authStateProvider, (previous, next) {
       if (next.error != null && next.error!.isNotEmpty) {
         ResponsiveSnackBar.showError(context, message: next.error!);
-      }
-
-      // 登录成功后跳转到首页
-      if (next.status == AuthStatus.authenticated) {
-        context.go(AppRoutes.home);
       }
     });
 

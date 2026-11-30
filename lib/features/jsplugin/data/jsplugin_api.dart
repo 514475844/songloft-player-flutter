@@ -426,6 +426,25 @@ class JSPluginApi {
 
   JSPluginApi({required this.dio});
 
+  Future<bool> checkNavigationEntry(
+    String entryPath,
+    CancelToken cancelToken,
+  ) async {
+    try {
+      final response = await dio.head<void>(
+        '${AppConfig.apiPrefix}/jsplugin/${Uri.encodeComponent(entryPath)}/',
+        options: Options(receiveTimeout: const Duration(milliseconds: 2500)),
+        cancelToken: cancelToken,
+      );
+      return response.headers
+              .value(Headers.contentTypeHeader)
+              ?.contains('text/html') ??
+          false;
+    } on DioException {
+      return false;
+    }
+  }
+
   Future<bool> declaresHostPlayerBar(String entryPath) async {
     try {
       final response = await dio.get<String>(

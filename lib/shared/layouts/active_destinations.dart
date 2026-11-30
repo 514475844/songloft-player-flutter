@@ -25,27 +25,28 @@ class ActiveDestinations {
   ) {
     final destinations = <NavDestination>[];
     final indexToRoute = <String>[];
+    final navigation = <String, ({NavDestination tile, String route})>{};
 
     if (config.showHome) {
-      destinations.add(
-        NavDestination(
+      navigation[TabConfig.homeKey] = (
+        tile: NavDestination(
           label: l10n.navHome,
           icon: const Icon(Icons.home_outlined),
           selectedIcon: const Icon(Icons.home),
         ),
+        route: AppRoutes.home,
       );
-      indexToRoute.add(AppRoutes.home);
     }
 
     if (config.showLibrary) {
-      destinations.add(
-        NavDestination(
+      navigation[TabConfig.libraryKey] = (
+        tile: NavDestination(
           label: l10n.navLibrary,
           icon: const Icon(Icons.library_music_outlined),
           selectedIcon: const Icon(Icons.library_music),
         ),
+        route: AppRoutes.library,
       );
-      indexToRoute.add(AppRoutes.library);
     }
 
     // 歌单已并入曲库（作为「全部歌单 / 普通歌单 / 电台歌单」视图），
@@ -63,8 +64,8 @@ class ActiveDestinations {
               )
               .firstOrNull;
       if (plugin != null) {
-        destinations.add(
-          NavDestination(
+        navigation[TabConfig.pluginKey(pt.entryPath)] = (
+          tile: NavDestination(
             label: plugin.displayName,
             icon: PluginNavIcon(
               iconUrl: plugin.iconUrl,
@@ -75,9 +76,16 @@ class ActiveDestinations {
               fallbackIcon: const Icon(Icons.extension),
             ),
           ),
+          route: '/plugin-tab/${pt.entryPath}',
         );
-        indexToRoute.add('/plugin-tab/${pt.entryPath}');
       }
+    }
+
+    for (final key in config.orderedNavigationKeys) {
+      final entry = navigation[key];
+      if (entry == null) continue;
+      destinations.add(entry.tile);
+      indexToRoute.add(entry.route);
     }
 
     destinations.add(

@@ -17,6 +17,7 @@ import '../../../../core/storage/app_preferences.dart';
 import '../../../../core/storage/preference_sync_service.dart';
 import '../../../../core/storage/secure_storage.dart';
 import '../../../../l10n/l10n_holder.dart';
+import '../../../jsplugin/presentation/providers/jsplugin_provider.dart';
 import '../../../player/presentation/providers/equalizer_provider.dart';
 import '../../data/auth_api.dart';
 import '../../data/auth_repository.dart';
@@ -167,6 +168,8 @@ class AuthNotifier extends Notifier<AuthState> {
       // 同步 EQ 均衡器配置
       ref.read(equalizerProvider.notifier).loadFromServer();
 
+      ref.invalidate(tabConfigProvider);
+      ref.invalidate(jsPluginsProvider);
       state = state.authenticated();
     } on FormatException catch (e) {
       state = state.unauthenticated(e.message);
