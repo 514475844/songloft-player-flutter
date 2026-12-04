@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:songloft_flutter/core/backend/run_mode_provider.dart';
 import 'package:songloft_flutter/core/network/base_url_provider.dart';
 import 'package:songloft_flutter/core/storage/app_preferences.dart';
 import 'package:songloft_flutter/features/auth/domain/auth_state.dart';
@@ -10,6 +12,8 @@ import 'package:songloft_flutter/features/auth/presentation/providers/auth_provi
 import 'package:songloft_flutter/features/home/domain/home_favorites_visibility.dart';
 import 'package:songloft_flutter/features/home/presentation/providers/home_favorites_visibility_provider.dart';
 import 'package:songloft_flutter/features/playlist/domain/playlist.dart';
+import 'package:songloft_flutter/features/settings/presentation/widgets/home_grid_selector.dart';
+import 'package:songloft_flutter/l10n/app_localizations.dart';
 
 Playlist playlist(int id, {bool builtIn = false, String name = '收藏'}) =>
     Playlist(
@@ -128,6 +132,96 @@ void main() {
       );
     },
   );
+
+  for (final username in [null, 'remote-user']) {
+    testWidgets(
+      'Bundle appearance choices survive a new local port (last username: $username)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          if (username != null) 'last_username': username,
+        });
+        final prefs = await AppPreferences.create();
+
+        Future<void> openSettings(String url) async {
+          final container = ProviderContainer(
+            overrides: [
+              appPreferencesProvider.overrideWith((ref) async => prefs),
+              authStateProvider.overrideWith(_Authenticated.new),
+              baseUrlProvider.overrideWith(() => _TestBaseUrl(url)),
+              runModeProvider.overrideWith(_LocalRunMode.new),
+            ],
+          );
+          addTearDown(container.dispose);
+          await container.read(appPreferencesProvider.future);
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: const MaterialApp(
+                locale: Locale('en'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: SingleChildScrollView(child: HomeGridSelector()),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        Finder tile(String title) => find.widgetWithText(SwitchListTile, title);
+        bool value(Finder finder) =>
+            tester.widget<SwitchListTile>(finder).value;
+        final favorites = tile('Show Favorites on home');
+        final radioFavorites = tile('Show Radio favorites on home');
+        final radioSection = tile('Show radio section');
+
+        await openSettings('http://127.0.0.1:49152');
+        await tester.tap(radioSection);
+        await tester.pumpAndSettle();
+        expect(value(radioSection), isFalse);
+        expect(value(radioFavorites), isTrue);
+        await tester.tap(radioFavorites);
+        await tester.pumpAndSettle();
+        expect(value(radioFavorites), isFalse);
+        expect(value(favorites), isTrue);
+        await tester.tap(favorites);
+        await tester.pumpAndSettle();
+        expect(value(favorites), isFalse);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await (await SharedPreferences.getInstance()).reload();
+        await openSettings('http://127.0.0.1:49153');
+        expect(value(radioFavorites), isFalse);
+        expect(value(favorites), isFalse);
+        expect(value(radioSection), isFalse);
+        await tester.tap(radioSection);
+        await tester.pumpAndSettle();
+        expect(value(radioSection), isTrue);
+        expect(value(radioFavorites), isFalse);
+        await tester.tap(radioFavorites);
+        await tester.pumpAndSettle();
+        expect(value(radioFavorites), isTrue);
+        expect(value(favorites), isFalse);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+}
+
+class _TestBaseUrl extends BaseUrlNotifier {
+  _TestBaseUrl(this.url);
+
+  final String url;
+
+  @override
+  String build() => url;
+}
+
+class _LocalRunMode extends RunModeNotifier {
+  @override
+  RunMode build() => RunMode.local;
 }
 
 class _Authenticated extends AuthNotifier {

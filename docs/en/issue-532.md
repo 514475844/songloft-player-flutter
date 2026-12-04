@@ -2,7 +2,7 @@
 
 Tracks [songloft-org/songloft#532](https://github.com/songloft-org/songloft/issues/532), 2026-10-21; [中文](../cn/issue-532.md).
 
-Settings → Appearance → Home layout now includes “Show Favorites on home” and “Show Radio favorites on home”, both enabled by default. Choices are stored on this device per server identity URL and signed-in account, outside server preference synchronization. Disabling a choice only filters its home card. Library entries, favorite buttons, favorite membership, playlist labels and song lists retain their behavior. The existing radio-section switch still controls the entire section and preserves the independent Radio favorites choice when enabled again.
+Settings → Appearance → Home playlist grid includes “Show Favorites on home” and “Show Radio favorites on home”, both enabled by default. Choices are stored on this device. Remote mode stores them per server identity URL and signed-in account. Bundle local mode stores them for the embedded server, so they survive a change of port after a restart. Disabling a choice only filters its home card. Library entries, favorite buttons, favorite membership, playlist labels and song lists retain their behavior. The existing radio-section switch still controls the entire section and preserves the independent Radio favorites choice when enabled again.
 
 Identity uses `built_in` and built-in playlist IDs, never playlist names. Filtering precedes carousel/grid/list limits, and pagination counts visible cards when filling the preview. Existing edit/delete/visibility protections for built-in playlists remain. Do not reuse the `hidden` label: existing song queries exclude songs belonging to hidden playlists by default.
 

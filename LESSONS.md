@@ -10,6 +10,12 @@
 
 ## 条目
 
+### Bundle 本地偏好使用固定的内嵌后端身份
+
+- [songloft-org/songloft-player-flutter#55](https://github.com/songloft-org/songloft-player-flutter/issues/55)，Flutter 基线 `065a3ec`。本地自动登录可在没有历史用户名的情况下恢复会话，Go 后端重启时会重新分配端口。旧首页收藏设置在没有用户名时跳过写入，有历史远程用户名时则按临时端口保存。
+- 在 Android 14 模拟器全新安装正式 Bundle 2.13.14（Flutter `169eb67`）并进入本地模式。点击两个收藏开关后仍显示开启，电台区块开关可以关闭。
+- 按运行模式区分本地与远程偏好，使用固定键保存内嵌后端的选择。Widget 回归点击真实开关，再以新端口和新 Provider 容器读取偏好。无历史用户名时旧代码在点击后失败，有历史远程用户名时旧代码在重启后失败。修复后两项及全量 869 项测试通过。Seen 1× (2026-12-04)。
+
 ### 启动导航要等认证和配置就绪
 
 - 范围为 Flutter 启动和首次登录，工作树基线 `c587fea`。实现初版在 Docker Chrome 无凭证启动时先请求 Tab 配置和插件列表并收到 401。随后登录 HTTP 200，已配置的首选插件未收到探测请求，界面进入内置首页。[songloft-org/songloft#598](https://github.com/songloft-org/songloft/issues/598)

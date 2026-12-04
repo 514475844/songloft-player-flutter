@@ -3,28 +3,29 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/backend/run_mode_provider.dart';
 import '../../../../core/network/base_url_provider.dart';
 import '../../../../core/network/servers_provider.dart';
 import '../../../auth/domain/auth_state.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/home_favorites_visibility.dart';
 
-/// Keep the two card choices local, isolated by server identity and account.
+/// Isolate the choices by embedded backend or by remote server and account.
 final homeFavoritesScopeProvider = Provider<String?>((ref) {
-  final server = ref.watch(baseUrlProvider);
   final auth = ref.watch(authStateProvider);
+  if (auth.status != AuthStatus.authenticated || auth.isLoading) return null;
+
+  // The embedded backend signs in as admin and may get a new port on restart.
+  if (ref.watch(runModeProvider) == RunMode.local) return 'local';
+
+  final server = ref.watch(baseUrlProvider);
   final prefs = ref.watch(appPreferencesProvider).asData?.value;
   final servers =
       ref.watch(serversProvider).asData?.value ?? prefs?.getApiServers();
   final username =
       servers?.where((entry) => entry.url == server).firstOrNull?.username ??
       prefs?.getLastUsername();
-  if (auth.status != AuthStatus.authenticated ||
-      auth.isLoading ||
-      username == null) {
-    return null;
-  }
-  return jsonEncode([server, username]);
+  return username == null ? null : jsonEncode([server, username]);
 });
 
 class HomeFavoritesVisibilityNotifier

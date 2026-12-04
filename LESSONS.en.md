@@ -10,6 +10,12 @@ Include rule, scope, full owner/repo#number, failure/fix commit SHAs, actual val
 
 ## Entries
 
+### Use a stable embedded server identity for Bundle local preferences
+
+- [songloft-org/songloft-player-flutter#55](https://github.com/songloft-org/songloft-player-flutter/issues/55), Flutter baseline `065a3ec`. Local automatic login can restore a session without a saved username, and the Go server gets a new port on restart. The previous home favorites code skipped writes when no username was saved. With a saved remote username it stored the preference under the temporary port.
+- On a fresh install of the official 2.13.14 Bundle (Flutter `169eb67`) in an Android 14 emulator, both favorites switches stayed enabled after tapping them in local mode, while the radio section switch turned off.
+- Give the embedded backend its own preference key based on the run mode. The widget regression taps the actual switches and reloads the preferences in a new provider container with a different port. The old code fails on tap without a saved username and fails after restart with a saved remote username. Both cases and the full suite of 869 tests pass with the fix. Seen 1× (2026-12-04).
+
 ### Wait for authentication and configuration before choosing the startup tab
 
 - Scope is Flutter startup and first login, worktree baseline `c587fea`. In the first implementation, Docker Chrome started without credentials and received 401 from the tab configuration and plugin list endpoints. Login returned HTTP 200 and opened the built-in Home. The configured startup plugin received no probe. [songloft-org/songloft#598](https://github.com/songloft-org/songloft/issues/598)
