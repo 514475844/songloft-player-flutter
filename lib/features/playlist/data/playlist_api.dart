@@ -57,6 +57,7 @@ class PlaylistApi {
     required String name,
     String? description,
     String? coverPath,
+    String? requestId,
   }) async {
     final data = <String, dynamic>{'type': type, 'name': name};
     if (description != null) {
@@ -64,6 +65,9 @@ class PlaylistApi {
     }
     if (coverPath != null) {
       data['cover_path'] = coverPath;
+    }
+    if (requestId != null) {
+      data['request_id'] = requestId;
     }
 
     final response = await dio.post(

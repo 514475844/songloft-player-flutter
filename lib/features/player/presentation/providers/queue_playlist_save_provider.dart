@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,13 +23,22 @@ class QueuePlaylistSaveState {
 }
 
 class _QueueDraft {
-  final Playlist playlist;
+  final String name;
+  final String type;
+  final String requestId;
   final List<int> ids;
   final int originalCount;
+  Playlist? playlist;
   int offset = 0;
   int added = 0;
 
-  _QueueDraft(this.playlist, this.ids, this.originalCount);
+  _QueueDraft({
+    required this.name,
+    required this.type,
+    required this.requestId,
+    required this.ids,
+    required this.originalCount,
+  });
 }
 
 final queuePlaylistSaveProvider =
@@ -96,15 +107,36 @@ class QueuePlaylistSave extends Notifier<QueuePlaylistSaveState> {
             }.toList();
         final type =
             queue.first.type == AppConstants.songTypeRadio ? 'radio' : 'normal';
-        final playlist = await api.createPlaylist(type: type, name: name!);
-        if (!isCurrent()) return null;
-        draft = _QueueDraft(playlist, ids, queue.length);
+        final random = Random.secure();
+        final requestId =
+            List.generate(
+              16,
+              (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+            ).join();
+        draft = _QueueDraft(
+          name: name!,
+          type: type,
+          requestId: requestId,
+          ids: ids,
+          originalCount: queue.length,
+        );
         _draft = draft;
+      }
+      var playlist = draft.playlist;
+      if (playlist == null) {
+        playlist = await api.createPlaylist(
+          type: draft.type,
+          name: draft.name,
+          requestId: draft.requestId,
+        );
+        if (!isCurrent()) return null;
+        if (playlist.id <= 0) throw StateError('Missing created playlist ID');
+        draft.playlist = playlist;
       }
       while (draft.offset < draft.ids.length) {
         final end = (draft.offset + _batchSize).clamp(0, draft.ids.length);
         final batch = draft.ids.sublist(draft.offset, end);
-        final result = await api.addSongsToPlaylist(draft.playlist.id, batch);
+        final result = await api.addSongsToPlaylist(playlist.id, batch);
         if (!isCurrent()) return null;
         draft.offset = end;
         draft.added += result.added;
@@ -112,8 +144,7 @@ class QueuePlaylistSave extends Notifier<QueuePlaylistSaveState> {
 
       var added = draft.added;
       if (retry) {
-        final stored =
-            (await api.getPlaylistSongIds(draft.playlist.id)).toSet();
+        final stored = (await api.getPlaylistSongIds(playlist.id)).toSet();
         if (!isCurrent()) return null;
         added = draft.ids.where(stored.contains).length;
       }
@@ -123,8 +154,17 @@ class QueuePlaylistSave extends Notifier<QueuePlaylistSaveState> {
         added: added,
         skipped: draft.originalCount - added,
       );
-    } catch (_) {
+    } catch (error) {
       if (!isCurrent()) return null;
+      final status = error is DioException ? error.response?.statusCode : null;
+      if (_draft?.playlist == null &&
+          status != null &&
+          status >= 400 &&
+          status < 500 &&
+          status != 408 &&
+          status != 429) {
+        _draft = null;
+      }
       return (
         status: _draft == null ? QueueSaveStatus.failed : QueueSaveStatus.retry,
         added: 0,

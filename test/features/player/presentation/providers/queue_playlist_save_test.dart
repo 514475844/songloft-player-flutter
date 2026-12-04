@@ -99,4 +99,79 @@ void main() {
       expect(stored.toList(), songs.map((song) => song.id));
     },
   );
+
+  test(
+    'retry resends the same creation request after a lost response',
+    () async {
+      final dio = Dio();
+      final requestIds = <String>[];
+      final stored = <int>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.method == 'POST' &&
+                options.path.endsWith('/playlists')) {
+              requestIds.add((options.data as Map)['request_id'] as String);
+              if (requestIds.length == 1) {
+                handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    type: DioExceptionType.receiveTimeout,
+                  ),
+                );
+                return;
+              }
+              handler.resolve(
+                Response(requestOptions: options, data: {'id': 7}),
+              );
+            } else if (options.method == 'POST' &&
+                options.path.endsWith('/playlists/7/songs')) {
+              stored.addAll(
+                List<int>.from((options.data as Map)['song_ids'] as List),
+              );
+              handler.resolve(
+                Response<Map<String, dynamic>>(
+                  requestOptions: options,
+                  data: {'added': stored.length},
+                ),
+              );
+            } else {
+              expect(options.path, endsWith('/playlists/7/song-ids'));
+              handler.resolve(
+                Response<Map<String, dynamic>>(
+                  requestOptions: options,
+                  data: {'ids': stored},
+                ),
+              );
+            }
+          },
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
+          authStatusProvider.overrideWithValue(AuthStatus.authenticated),
+          playlistApiProvider.overrideWithValue(PlaylistApi(dio)),
+        ],
+      );
+      addTearDown(container.dispose);
+      addTearDown(dio.close);
+      final saver = container.read(queuePlaylistSaveProvider.notifier);
+      final first = await saver.save(
+        name: 'Queue',
+        songs: [
+          Song.fromJson({'id': 1, 'type': 'local', 'title': 'Track'}),
+        ],
+      );
+      expect(first?.status, QueueSaveStatus.retry);
+      expect(container.read(queuePlaylistSaveProvider).canRetry, isTrue);
+      expect(await saver.save(), (
+        status: QueueSaveStatus.saved,
+        added: 1,
+        skipped: 0,
+      ));
+      expect(requestIds, [isNotEmpty, requestIds.first]);
+      expect(stored, [1]);
+    },
+  );
 }
