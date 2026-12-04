@@ -27,20 +27,6 @@ class AuthApi {
     }
   }
 
-  /// 刷新 Token
-  /// POST /api/v1/auth/refresh
-  Future<AuthTokens> refresh({required String refreshToken}) async {
-    try {
-      final response = await dio.post(
-        '${AppConfig.apiPrefix}/auth/refresh',
-        data: {'refresh_token': refreshToken},
-      );
-      return AuthTokens.fromJson(response.data);
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
-  }
-
   /// 登出
   /// POST /api/v1/auth/logout
   ///

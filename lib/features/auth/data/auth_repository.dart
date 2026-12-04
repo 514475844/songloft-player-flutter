@@ -1,6 +1,4 @@
-import '../../../core/network/api_exceptions.dart';
 import '../../../core/storage/secure_storage.dart';
-import '../../../l10n/l10n_holder.dart';
 import '../domain/auth_state.dart';
 import 'auth_api.dart';
 
@@ -33,31 +31,6 @@ class AuthRepository {
 
       return tokens;
     } catch (e) {
-      rethrow;
-    }
-  }
-
-  /// 刷新 Token
-  Future<AuthTokens> refreshToken() async {
-    final refreshToken = await secureStorage.getRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      throw UnauthorizedException(message: l10n.authNoRefreshToken);
-    }
-
-    try {
-      final tokens = await authApi.refresh(refreshToken: refreshToken);
-
-      // 更新存储的 Token
-      await secureStorage.saveTokens(
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        expiresIn: tokens.expiresIn,
-      );
-
-      return tokens;
-    } catch (e) {
-      // 刷新失败，清除 Token
-      await secureStorage.clearTokens();
       rethrow;
     }
   }
