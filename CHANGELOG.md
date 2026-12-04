@@ -2,6 +2,26 @@
 
 此文件记录 Songloft Flutter 客户端的版本变更，仅提供中文版本。版本 tag 的 Release 发布成功后，由 CI 根据 Conventional Commits 分类追加记录并提交到 `main`；滚动 dev 记录见 [GitHub Releases](https://github.com/songloft-org/songloft-player-flutter/releases/tag/dev)。
 
+## [v2.13.15] - 2026-12-04
+### :sparkles: 新增功能
+- [`065a3ec`](https://github.com/songloft-org/songloft-player-flutter/commit/065a3ecd751dee752c59c819e07216d67df2e42a) - **settings**: 接入插件出站限制开关 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`328ce50`](https://github.com/songloft-org/songloft-player-flutter/commit/328ce50cb3b01f310b826a1700a63707adfefd9f) - **player**: 同步播放队列、复读和歌单视图 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :bug: 问题修复
+- [`2f97471`](https://github.com/songloft-org/songloft-player-flutter/commit/2f97471726ebf0c54ea3f2cc885754396951f1e7) - **home**: 修复 Bundle 本地模式下首页收藏开关 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`8ff56a1`](https://github.com/songloft-org/songloft-player-flutter/commit/8ff56a19907cc922e0634b6ff44521c91331f6e9) - **radio**: 为批量自动识别匹配请求超时 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`3a2393b`](https://github.com/songloft-org/songloft-player-flutter/commit/3a2393b3df0fa5131c889d049ed1df9a7e6160c9) - **player**: 支持重试播放队列的歌单创建 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :recycle: 重构
+- [`deef4a3`](https://github.com/songloft-org/songloft-player-flutter/commit/deef4a34d80f45504369483e733837d8f7040d0e) - **auth**: 清理未使用的备用刷新入口 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :memo: 文档更新
+- [`87af8aa`](https://github.com/songloft-org/songloft-player-flutter/commit/87af8aac0ce5252d7a084d79e1994556671cfc56) - **changelog**: 更新 v2.13.14 变更记录 *(提交者 [@github-actions[bot]](https://github.com/apps/github-actions))*
+
+### :wrench: 维护工作
+- [`241594f`](https://github.com/songloft-org/songloft-player-flutter/commit/241594f4ff5e448d023588e971fa2c15b5271180) - release version 2.13.15 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+
 ## [v2.13.14] - 2026-11-30
 ### :sparkles: 新增功能
 - [`3353f94`](https://github.com/songloft-org/songloft-player-flutter/commit/3353f94a637bbf650a00e80edfe626effcced6e6) - **jsplugin**: 在 GitHub 发现中显示插件图标 *(提交者 [@hanxi](https://github.com/hanxi))*
@@ -225,3 +245,4 @@
 [v2.13.12]: https://github.com/songloft-org/songloft-player/compare/v2.13.11...v2.13.12
 [v2.13.13]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.12...v2.13.13
 [v2.13.14]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.13...v2.13.14
+[v2.13.15]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.14...v2.13.15
