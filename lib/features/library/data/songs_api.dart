@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 
 import '../../../config/app_config.dart';
@@ -409,9 +411,22 @@ class SongsApi {
   }) async {
     final data = <String, dynamic>{'ids': ids, 'radio_mode': radioMode.value};
     if (isVideo != null) data['is_video'] = isVideo;
+    // The server probes four sources at a time with five seconds per source.
+    final probeSeconds = ((ids.length + 3) ~/ 4 + 1) * 5;
     final response = await dio.post<Map<String, dynamic>>(
       '${AppConfig.apiPrefix}/songs/batch-radio-mode',
       data: data,
+      options:
+          radioMode.value.isEmpty
+              ? Options(
+                receiveTimeout: Duration(
+                  seconds: math.max(
+                    AppConfig.receiveTimeout.inSeconds,
+                    probeSeconds,
+                  ),
+                ),
+              )
+              : null,
     );
     return response.data?['updated'] as int? ?? 0;
   }
