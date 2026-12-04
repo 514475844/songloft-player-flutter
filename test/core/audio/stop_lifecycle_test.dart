@@ -21,6 +21,13 @@ class _Player implements ja.AudioPlayer {
   @override
   ja.ProcessingState processingState = ja.ProcessingState.ready;
   int playCalls = 0;
+  final seeks = <Duration>[];
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async {
+    if (position != null) seeks.add(position);
+  }
+
   final sourceStarted = Completer<void>();
   final sourceLoaded = Completer<Duration?>();
   @override
@@ -141,6 +148,27 @@ void main() {
       },
     );
   }
+
+  test(
+    'system seeks report their destination before changing playback',
+    () async {
+      final player = _Player();
+      final handler = SongloftAudioHandler(player: player);
+      addTearDown(handler.dispose);
+      final commands = <Duration>[];
+      handler.onManualSeek = (position) {
+        expect(player.seeks, hasLength(1));
+        commands.add(position);
+      };
+      await handler.seekForPlayback(const Duration(seconds: 1));
+      await handler.seek(const Duration(seconds: 10));
+      expect(commands, [const Duration(seconds: 10)]);
+      expect(player.seeks, [
+        const Duration(seconds: 1),
+        const Duration(seconds: 10),
+      ]);
+    },
+  );
 
   test(
     'live reconnect keeps buffering media session and pause clears intent',

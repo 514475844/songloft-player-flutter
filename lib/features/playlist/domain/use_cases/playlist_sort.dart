@@ -1,5 +1,28 @@
 import '../playlist.dart';
 
+enum PlaylistViewSort { saved, songCount, created }
+
+List<Playlist> sortPlaylistsForView(
+  List<Playlist> playlists,
+  PlaylistViewSort mode,
+) {
+  if (mode == PlaylistViewSort.saved) return playlists;
+
+  final sorted =
+      playlists.indexed.toList()..sort((a, b) {
+        final left = a.$2;
+        final right = b.$2;
+        if (left.isPinned != right.isPinned) return left.isPinned ? -1 : 1;
+        if (left.isPinned) return a.$1.compareTo(b.$1);
+        final result =
+            mode == PlaylistViewSort.songCount
+                ? right.songCount.compareTo(left.songCount)
+                : right.createdAt.compareTo(left.createdAt);
+        return result != 0 ? result : a.$1.compareTo(b.$1);
+      });
+  return [for (final entry in sorted) entry.$2];
+}
+
 /// 从文本中提取第一个出现的数字（支持开头和中间位置）。
 /// 例如: "04.校园故事" → 4, "干得漂亮 | 01 好意被辜负" → 1
 /// 如果没有数字，返回 null。

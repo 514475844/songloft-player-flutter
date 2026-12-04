@@ -178,6 +178,7 @@ class PaginatedPlaylistsNotifier
 
   /// 当前搜索关键词（空表示未搜索）
   String _keyword = '';
+  int _refreshGeneration = 0;
 
   /// 每页大小
   static const int pageLimit = 30;
@@ -185,6 +186,8 @@ class PaginatedPlaylistsNotifier
   @override
   Future<PaginatedPlaylistsState> build() async {
     final repository = ref.watch(playlistRepositoryProvider);
+    final keyword = _keyword;
+    final excludeLabels = _excludeLabels;
     final typeLabel = _query.songSource ?? _query.type ?? 'all';
     // 首屏关键请求：单次超时 + 有限重试兜底，避免偶发「服务端已返回但请求卡在坏连接上
     // 不完成」导致首页无限骨架屏、只能反复退出重启（songloft-org/songloft#314）。
@@ -195,8 +198,8 @@ class PaginatedPlaylistsNotifier
           type: _query.type,
           songSource: _query.songSource,
           tagId: _query.tagId,
-          excludeLabels: _excludeLabels,
-          keyword: _keyword,
+          excludeLabels: excludeLabels,
+          keyword: keyword,
           limit: pageLimit,
           offset: 0,
         ),
@@ -216,7 +219,7 @@ class PaginatedPlaylistsNotifier
         totalCount: response.total,
         hasMore: response.playlists.length >= pageLimit,
         isLoadingMore: false,
-        keyword: _keyword,
+        keyword: keyword,
       );
     } catch (error) {
       debugPrint('[PlaylistList] 初始加载失败: type=$typeLabel error=$error');
@@ -227,8 +230,7 @@ class PaginatedPlaylistsNotifier
   /// 设置排除标签并刷新列表
   Future<void> setExcludeLabels(String? excludeLabels) async {
     _excludeLabels = excludeLabels;
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => build());
+    await _refresh();
   }
 
   /// 按关键词搜索歌单（匹配名称/描述），清空列表并重新加载首页
@@ -236,8 +238,14 @@ class PaginatedPlaylistsNotifier
     final trimmed = keyword.trim();
     if (trimmed == _keyword) return;
     _keyword = trimmed;
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final request = ++_refreshGeneration;
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => build());
+    final result = await AsyncValue.guard(build);
+    if (ref.mounted && request == _refreshGeneration) state = result;
   }
 
   /// 触底加载下一页
@@ -246,9 +254,8 @@ class PaginatedPlaylistsNotifier
     if (current == null) return;
     if (!current.hasMore || current.isLoadingMore) return;
 
-    state = AsyncValue.data(
-      current.copyWith(isLoadingMore: true, clearError: true),
-    );
+    final loading = current.copyWith(isLoadingMore: true, clearError: true);
+    state = AsyncValue.data(loading);
 
     try {
       final repository = ref.read(playlistRepositoryProvider);
@@ -261,6 +268,7 @@ class PaginatedPlaylistsNotifier
         limit: pageLimit,
         offset: current.items.length,
       );
+      if (!ref.mounted || !identical(state.value, loading)) return;
       final merged = [...current.items, ...response.playlists];
       state = AsyncValue.data(
         current.copyWith(
@@ -272,6 +280,7 @@ class PaginatedPlaylistsNotifier
         ),
       );
     } catch (e) {
+      if (!ref.mounted || !identical(state.value, loading)) return;
       state = AsyncValue.data(
         current.copyWith(isLoadingMore: false, loadMoreError: e),
       );
@@ -280,12 +289,12 @@ class PaginatedPlaylistsNotifier
 
   /// 串行加载剩余全部页（供需要全量数据的场景调用，如全选）
   Future<void> loadAll() async {
-    while (true) {
+    while (ref.mounted) {
       final s = state.value;
       if (s == null || !s.hasMore || s.isLoadingMore) break;
       await loadMore();
       // loadMore 失败时停止以避免死循环
-      if (state.value?.loadMoreError != null) break;
+      if (!ref.mounted || state.value?.loadMoreError != null) break;
     }
   }
 }

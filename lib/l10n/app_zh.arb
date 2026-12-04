@@ -3061,5 +3061,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "playlistSortMostTracks": "按曲目数",
+  "playlistSortNewest": "按创建时间",
+  "playlistSortSavedOrder": "已保存顺序",
+  "playerQueueSave": "将队列存为歌单",
+  "playerQueueSaveLoaded": "仅保存已加载曲目",
+  "playerQueueStillLoading": "队列正在加载",
+  "playerQueueRetrySave": "重试保存歌单",
+  "playerQueueCancelRetry": "停止重试",
+  "playerQueueSaveRetry": "部分曲目保存失败。重试可继续保存到同一歌单。",
+  "playerQueueSaveMixed": "歌曲和电台需要分别保存到不同类型的歌单。",
+  "playerQueueSaveUnavailable": "队列中没有可保存的曲库曲目。",
+  "playerAbLoop": "A–B 片段复读",
+  "playerAbSetA": "设置 A 点",
+  "playerAbSetB": "设置 B 点",
+  "playerAbClear": "清除复读",
+  "playerAbInvalidEnd": "B 点需比 A 点晚至少半秒。",
+  "playerAirPlay": "AirPlay",
+  "playerAirPlayUnavailable": "无法打开 AirPlay 选择器。"
 }

@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../core/utils/color_extraction.dart';
@@ -701,6 +702,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
       infoParts.add(_getLabelName(label));
     }
     infoParts.add(l10n.songsCount(songCount));
+    final totalDuration = playlist.totalDuration;
+    if (totalDuration != null && totalDuration.isFinite && totalDuration > 0) {
+      infoParts.add(Formatters.formatDuration(totalDuration));
+    }
     final subtitle = infoParts.join(' · ');
 
     return SingleChildScrollView(
@@ -994,6 +999,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
       infoParts.add(_getLabelName(label));
     }
     infoParts.add(l10n.songsCount(songCount));
+    final totalDuration = playlist.totalDuration;
+    if (totalDuration != null && totalDuration.isFinite && totalDuration > 0) {
+      infoParts.add(Formatters.formatDuration(totalDuration));
+    }
     final subtitle = infoParts.join(' · ');
 
     return Padding(

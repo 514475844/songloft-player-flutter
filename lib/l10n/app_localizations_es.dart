@@ -5270,4 +5270,63 @@ class AppLocalizationsEs extends AppLocalizations {
   String tagPlaylistCount(int count) {
     return '$count listas';
   }
+
+  @override
+  String get playlistSortMostTracks => 'Más pistas';
+
+  @override
+  String get playlistSortNewest => 'Más recientes';
+
+  @override
+  String get playlistSortSavedOrder => 'Orden guardado';
+
+  @override
+  String get playerQueueSave => 'Guardar la cola como lista';
+
+  @override
+  String get playerQueueSaveLoaded => 'Guardar solo las pistas cargadas';
+
+  @override
+  String get playerQueueStillLoading => 'La cola todavía se está cargando';
+
+  @override
+  String get playerQueueRetrySave => 'Reintentar guardado';
+
+  @override
+  String get playerQueueCancelRetry => 'Dejar de reintentar';
+
+  @override
+  String get playerQueueSaveRetry =>
+      'No se pudieron guardar algunas pistas. Reintenta para guardar el resto en la misma lista.';
+
+  @override
+  String get playerQueueSaveMixed =>
+      'La música y las estaciones de radio deben guardarse en listas separadas.';
+
+  @override
+  String get playerQueueSaveUnavailable =>
+      'La cola no contiene pistas de la biblioteca que se puedan guardar.';
+
+  @override
+  String get playerAbLoop => 'Repetición A–B';
+
+  @override
+  String get playerAbSetA => 'Marcar A';
+
+  @override
+  String get playerAbSetB => 'Marcar B';
+
+  @override
+  String get playerAbClear => 'Borrar la repetición';
+
+  @override
+  String get playerAbInvalidEnd =>
+      'Marca B al menos medio segundo después de A.';
+
+  @override
+  String get playerAirPlay => 'AirPlay';
+
+  @override
+  String get playerAirPlayUnavailable =>
+      'No se pudo abrir el selector de AirPlay.';
 }

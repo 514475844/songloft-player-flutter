@@ -3023,5 +3023,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "playlistSortMostTracks": "Más pistas",
+  "playlistSortNewest": "Más recientes",
+  "playlistSortSavedOrder": "Orden guardado",
+  "playerQueueSave": "Guardar la cola como lista",
+  "playerQueueSaveLoaded": "Guardar solo las pistas cargadas",
+  "playerQueueStillLoading": "La cola todavía se está cargando",
+  "playerQueueRetrySave": "Reintentar guardado",
+  "playerQueueCancelRetry": "Dejar de reintentar",
+  "playerQueueSaveRetry": "No se pudieron guardar algunas pistas. Reintenta para guardar el resto en la misma lista.",
+  "playerQueueSaveMixed": "La música y las estaciones de radio deben guardarse en listas separadas.",
+  "playerQueueSaveUnavailable": "La cola no contiene pistas de la biblioteca que se puedan guardar.",
+  "playerAbLoop": "Repetición A–B",
+  "playerAbSetA": "Marcar A",
+  "playerAbSetB": "Marcar B",
+  "playerAbClear": "Borrar la repetición",
+  "playerAbInvalidEnd": "Marca B al menos medio segundo después de A.",
+  "playerAirPlay": "AirPlay",
+  "playerAirPlayUnavailable": "No se pudo abrir el selector de AirPlay."
 }

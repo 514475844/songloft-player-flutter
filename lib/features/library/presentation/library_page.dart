@@ -19,6 +19,7 @@ import '../../settings/presentation/providers/settings_provider.dart';
 import '../../player/presentation/providers/player_provider.dart';
 import '../../playlist/presentation/providers/playlist_view_provider.dart';
 import '../../playlist/presentation/widgets/playlist_browse_view.dart';
+import '../../playlist/domain/use_cases/playlist_sort.dart';
 import 'providers/songs_provider.dart';
 import 'song_edit_page.dart';
 import '../../../shared/widgets/manage_tags_modal.dart';
@@ -699,6 +700,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   Widget _buildPlaylistSortMenu(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final viewSort = _playlistViewKey.currentState?.viewSort;
     return PopupMenuButton<String>(
       icon: const Icon(Icons.sort),
       tooltip: l10n.playlistSort,
@@ -713,10 +715,37 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             vs?.autoSortByNumberPrefix();
           case 'manual':
             vs?.enterSortMode();
+          case 'tracks':
+            vs?.setViewSort(PlaylistViewSort.songCount);
+          case 'newest':
+            vs?.setViewSort(PlaylistViewSort.created);
+          case 'saved':
+            vs?.setViewSort(PlaylistViewSort.saved);
         }
       },
       itemBuilder:
           (context) => [
+            _playlistSortItem(
+              'tracks',
+              viewSort == PlaylistViewSort.songCount
+                  ? Icons.check
+                  : Icons.queue_music,
+              l10n.playlistSortMostTracks,
+            ),
+            _playlistSortItem(
+              'newest',
+              viewSort == PlaylistViewSort.created
+                  ? Icons.check
+                  : Icons.schedule,
+              l10n.playlistSortNewest,
+            ),
+            if (viewSort != null && viewSort != PlaylistViewSort.saved)
+              _playlistSortItem(
+                'saved',
+                Icons.sort,
+                l10n.playlistSortSavedOrder,
+              ),
+            const PopupMenuDivider(),
             _playlistSortItem(
               'name_asc',
               Icons.sort_by_alpha,

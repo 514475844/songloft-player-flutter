@@ -88,6 +88,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   final Random _random = Random();
   final PlayModeResolver _modeResolver = PlayModeResolver(mode: PlayMode.order);
+  ({AbLoop loop, DateTime started, Future<void> seek})? _loopRewind;
+
   int _loadGeneration = 0; // 后台加载代次，用于取消过期的异步加载任务
   final QueueLoader _queueLoader = QueueLoader();
   int _playGeneration = 0; // 播放协程代次：用户快速切歌时，旧协程在 await 后发现 gen 变化即退出
@@ -137,6 +139,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     _audioHandler.onSongCompleted = _onSongCompleted;
     _audioHandler.onPlaybackError = _reconnectLiveStream;
     _audioHandler.onPlaybackCancelled = _cancelLivePlayback;
+    _audioHandler.onPlaybackStopped = _clearAbLoop;
+    _audioHandler.onManualSeek = _updateAbLoopForSeek;
     _audioHandler.onPlayRequested = _resumeLivePlayback;
     _audioHandler.onToggleFavorite = _toggleFavoriteFromNotification;
 
@@ -197,6 +201,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
           currentTime: next.position,
           duration: next.duration,
         );
+        _checkAbLoopPosition(next.position);
         // 视频播放结束 → 触发歌曲完成
         if (prev != null &&
             prev.isPlaying &&
@@ -212,6 +217,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
       _disposed = true;
       _audioHandler.onPlaybackError = null;
       _audioHandler.onPlaybackCancelled = null;
+      _audioHandler.onManualSeek = null;
+      _audioHandler.onPlaybackStopped = null;
       _audioHandler.onPlayRequested = null;
       _positionSubscription?.cancel();
       _durationSubscription?.cancel();
@@ -385,6 +392,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     _positionSubscription = _audioHandler.positionStream.listen((position) {
       if (_playGeneration != _playGenerationAtSource) return;
       state = state.copyWith(currentTime: position);
+      if (!_audioHandler.hlsVideoPrimaryMode) _checkAbLoopPosition(position);
       // 剩余≤30s 时保险再触发一次预拉取（防止首次触发太早使转码未完成）
       _maybeFireLateStagePrefetch(position);
     });
@@ -552,6 +560,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// 歌曲播放完成处理
   void _onSongCompleted() {
+    final loop = state.abLoop;
+    if (loop?.end != null && canSetAbLoop) {
+      _repeatAbLoop(loop!, completed: true);
+      return;
+    }
     if (_playlistQueueLoading &&
         state.currentIndex >= state.playlist.length - 1) {
       _playlistCompletionPending = true;
@@ -850,6 +863,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
     state = state.copyWith(
       playlist: List.from(songs),
+      queueLoading: false,
+      queueHydrating: false,
+      queueLoadIncomplete: false,
       hasPriorityNext: false,
       currentIndex: safeIndex,
       currentSong: songs[safeIndex],
@@ -943,6 +959,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         state.currentSong?.type != song.type) {
       return;
     }
+    _clearAbLoop();
     _modeResolver.markPlayed(state.currentIndex);
     _refreshNextSelection();
   }
@@ -1109,8 +1126,102 @@ class PlayerNotifier extends Notifier<PlayerState> {
     await _playAtIndex(prevIdx);
   }
 
+  bool get canSetAbLoop =>
+      state.canSeek && !ref.read(dlnaStateProvider).isCasting;
+
+  void markAbLoopStart() {
+    if (!canSetAbLoop) return;
+    _loopRewind = null;
+    state = state.copyWith(abLoop: AbLoop(state.currentTime));
+  }
+
+  bool markAbLoopEnd() {
+    final loop = state.abLoop;
+    final end = state.currentTime;
+    if (!canSetAbLoop ||
+        loop == null ||
+        end - loop.start < const Duration(milliseconds: 500)) {
+      return false;
+    }
+    state = state.copyWith(abLoop: AbLoop(loop.start, end));
+    if (state.isPlaying) _checkAbLoopPosition(end);
+    return true;
+  }
+
+  void clearAbLoop() => _clearAbLoop();
+
+  void _clearAbLoop() {
+    _loopRewind = null;
+    if (!_disposed && state.abLoop != null) {
+      state = state.copyWith(clearAbLoop: true);
+    }
+  }
+
+  void _updateAbLoopForSeek(Duration position) {
+    _loopRewind = null;
+    if (state.abLoop case final loop?
+        when loop.end != null && !loop.contains(position)) {
+      _clearAbLoop();
+    }
+  }
+
+  void _checkAbLoopPosition(Duration position) {
+    final loop = state.abLoop;
+    final end = loop?.end;
+    if (end == null || !canSetAbLoop || !state.isPlaying) return;
+    if (position < end && position >= loop!.start) {
+      _loopRewind = null;
+    } else if (position >= end) {
+      final pending = _loopRewind;
+      if (pending == null || pending.loop != loop) {
+        _repeatAbLoop(loop!);
+      } else if (DateTime.now().difference(pending.started) >
+          const Duration(seconds: 2)) {
+        _clearAbLoop();
+      }
+    }
+  }
+
+  void _repeatAbLoop(AbLoop loop, {bool completed = false}) {
+    final generation = _playGeneration;
+    var rewind = _loopRewind;
+    if (rewind == null || rewind.loop != loop) {
+      final seek = Future<void>.microtask(() async {
+        if (!_disposed &&
+            generation == _playGeneration &&
+            identical(state.abLoop, loop) &&
+            _loopRewind?.loop == loop) {
+          await _audioHandler.seekForPlayback(loop.start);
+        }
+      });
+      rewind = (loop: loop, started: DateTime.now(), seek: seek);
+      _loopRewind = rewind;
+      unawaited(
+        seek.catchError((Object error, StackTrace trace) {
+          if (!_disposed && identical(state.abLoop, loop)) _clearAbLoop();
+        }),
+      );
+    }
+    if (completed) {
+      unawaited(
+        rewind.seek
+            .then((_) async {
+              if (!_disposed &&
+                  generation == _playGeneration &&
+                  identical(state.abLoop, loop)) {
+                await _audioHandler.play();
+              }
+            })
+            .catchError((Object error, StackTrace trace) {
+              if (!_disposed && identical(state.abLoop, loop)) _clearAbLoop();
+            }),
+      );
+    }
+  }
+
   /// 跳转进度
   Future<void> seek(Duration position) async {
+    _updateAbLoopForSeek(position);
     if (ref.read(dlnaStateProvider).isCasting) {
       await ref.read(dlnaStateProvider.notifier).seekTo(position);
       return;
@@ -1274,7 +1385,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 将 oldIndex 处歌曲移动到 insertIndex。
   /// onReorderItem 语义：insertIndex 已是"移除后"的最终目标索引，无需再调整。
   void moveInPlaylist(int oldIndex, int insertIndex) {
-    if (oldIndex == insertIndex) return;
+    if (state.queueHydrating || oldIndex == insertIndex) return;
 
     final previousQueue = PlayQueue(
       songs: state.playlist,
@@ -1305,6 +1416,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     _stopPositionSaveTimer();
     state = state.copyWith(
       playlist: [],
+      queueLoading: false,
+      queueHydrating: false,
+      queueLoadIncomplete: false,
       hasPriorityNext: false,
       currentIndex: -1,
       clearCurrentSong: true,
@@ -1405,7 +1519,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
                 ? _random.nextInt(firstPageSongs.length)
                 : 0;
       }
-      await playPlaylist(
+      final playing = playPlaylist(
         firstPageSongs,
         startIndex: startIndex,
         context: PlaybackContext.playlist(playlistId),
@@ -1431,6 +1545,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         ref.read(playlistNotifierProvider.notifier).touchPlaylist(playlistId);
       }
 
+      await playing;
       return total;
     } catch (e, st) {
       debugPrint('[Player] playPlaylistById error: $e\n$st');
@@ -1456,7 +1571,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (loadedSongs.isEmpty) return;
     final playlistApi = ref.read(playlistApiProvider);
     // playPlaylist 内部会递增 _loadGeneration，取消之前的后台加载
-    await playPlaylist(
+    final playing = playPlaylist(
       loadedSongs,
       startIndex: startIndex,
       context: PlaybackContext.playlist(playlistId),
@@ -1481,6 +1596,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     } else {
       ref.read(playlistNotifierProvider.notifier).touchPlaylist(playlistId);
     }
+    await playing;
   }
 
   late PlaylistProgressSync _playlistProgress;
@@ -1499,7 +1615,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
     );
     final ordered = [...songs];
     ordered[index] = current;
-    state = state.copyWith(playlist: ordered, currentIndex: index);
+    state = state.copyWith(
+      playlist: ordered,
+      currentIndex: index,
+      queueHydrating: !complete,
+      queueLoadIncomplete: false,
+    );
     _onQueueEdited(previous);
     _playlistQueueLoading = !complete;
     _savePlaybackState();
@@ -1518,6 +1639,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final wasReady = _playlistProgress.ready;
     _playlistProgress.save(state);
     final run = ++_playlistTargetGeneration;
+    if (state.queueHydrating) {
+      _playlistQueueLoading = false;
+      _playlistCompletionPending = false;
+      state = state.copyWith(queueHydrating: false, queueLoadIncomplete: true);
+    }
+    _playlistProgress.restoring = false;
     var expectedGeneration = _loadGeneration;
     bool isCurrent() =>
         run == _playlistTargetGeneration &&
@@ -1564,13 +1691,20 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (reuseAudio &&
         state.playlist.length == ids.length &&
         state.playlist.indexed.every((entry) => entry.$2.id == ids[entry.$1])) {
+      state = state.copyWith(queueLoadIncomplete: false);
       if (!state.isPlaying) await togglePlay();
       return;
     }
     var playing = Future<void>.value();
+    var establishedQueue = reuseAudio;
+    var loadedAll = false;
+    if (reuseAudio) {
+      state = state.copyWith(queueHydrating: true);
+      _playlistQueueLoading = true;
+    }
     _playlistProgress.restoring = continuing && !reuseAudio;
     try {
-      final complete = await loadPlaylistWindow(
+      loadedAll = await loadPlaylistWindow(
         targetIndex: index,
         total: ids.length,
         fetch:
@@ -1606,6 +1740,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
             });
             expectedGeneration = _loadGeneration;
             _playlistQueueLoading = !complete;
+            state = state.copyWith(queueHydrating: !complete);
+            establishedQueue = true;
           } else {
             if (initial) {
               _loadGeneration = _queueLoader.invalidate();
@@ -1619,7 +1755,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
           }
         },
       );
-      if (!complete || !isCurrent()) return;
+      if (!loadedAll || !isCurrent()) return;
       await playing;
       if (isCurrent()) _playlistProgress.save(state);
     } catch (error, trace) {
@@ -1632,6 +1768,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
     } finally {
       if (isCurrent()) {
         _playlistQueueLoading = false;
+        if (establishedQueue) {
+          state = state.copyWith(
+            queueHydrating: false,
+            queueLoadIncomplete: !loadedAll,
+          );
+        }
         _playlistProgress.restoring = false;
       }
     }
@@ -1754,6 +1896,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     required int songId,
     required int generation,
   }) async {
+    if (_loadGeneration != generation) return;
+    state = state.copyWith(queueLoading: true, queueLoadIncomplete: false);
+    var success = false;
     try {
       String? sort;
       String? order;
@@ -1765,12 +1910,16 @@ class PlayerNotifier extends Notifier<PlayerState> {
       }
 
       final ids = await _fetchContextSongIds(context, sort: sort, order: order);
-      if (_loadGeneration != generation || ids.isEmpty) return;
+      if (_loadGeneration != generation) return;
+      if (ids.isEmpty) {
+        success = true;
+        return;
+      }
 
       final fetch = _contextFetcher(context, sort: sort, order: order);
       final absIndex = ids.indexOf(songId);
 
-      final success = await _queueLoader.loadAroundSong(
+      success = await _queueLoader.loadAroundSong(
         generation: generation,
         targetIndex: absIndex,
         totalCount: ids.length,
@@ -1795,6 +1944,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
       }
     } catch (e, st) {
       debugPrint('[Player] _fillQueueAroundSong failed: $e\n$st');
+    } finally {
+      _finishQueueLoad(generation, success);
     }
   }
 
@@ -1833,7 +1984,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         return 0;
       }
 
-      await playPlaylist(firstPageSongs);
+      final playing = playPlaylist(firstPageSongs);
       final generation = _loadGeneration;
 
       _loadRemainingMultiplePlaylists(
@@ -1847,6 +1998,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         sortPrefs,
       );
 
+      await playing;
       return firstTotal;
     } catch (e, st) {
       debugPrint('[Player] playMultiplePlaylistsById error: $e\n$st');
@@ -1866,6 +2018,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     int maxRetries,
     Map<int, (String, String)> sortPrefs,
   ) async {
+    if (_loadGeneration != generation) return;
+    state = state.copyWith(queueLoading: true, queueLoadIncomplete: false);
+    var success = false;
     try {
       // 加载第一个歌单的剩余歌曲
       final (firstSort, firstOrder) = sortPrefs[playlistIds.first]!;
@@ -1883,9 +2038,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
           maxRetries,
         );
         if (_loadGeneration != generation) return;
-        if (response.songs.isEmpty) break;
+        if (response.songs.isEmpty) return;
         addToPlaylist(response.songs);
-        offset += batchLimit;
+        offset += response.songs.length;
       }
 
       // 依次加载后续歌单的全部歌曲
@@ -1911,22 +2066,33 @@ class PlayerNotifier extends Notifier<PlayerState> {
             maxRetries,
           );
           if (_loadGeneration != generation) return;
-          if (response.songs.isEmpty) break;
+          if (response.songs.isEmpty) {
+            if (playlistOffset < response.total) return;
+            break;
+          }
           addToPlaylist(response.songs);
-          playlistOffset += batchLimit;
+          playlistOffset += response.songs.length;
           if (playlistOffset >= response.total) break;
         }
       }
 
+      success = true;
       debugPrint(
         '[Player] _loadRemainingMultiplePlaylists: done, total=${state.playlist.length}',
       );
     } catch (e, st) {
       debugPrint('[Player] _loadRemainingMultiplePlaylists: failed: $e\n$st');
+    } finally {
+      _finishQueueLoad(generation, success);
     }
     if (_loadGeneration == generation) {
       _savePlaybackState();
     }
+  }
+
+  void _finishQueueLoad(int generation, bool complete) {
+    if (_disposed || _loadGeneration != generation) return;
+    state = state.copyWith(queueLoading: false, queueLoadIncomplete: !complete);
   }
 
   /// 带重试的歌曲批次加载
@@ -1957,6 +2123,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     String order = 'asc',
     String keyword = '',
   }) async {
+    if (_loadGeneration != generation) return;
+    state = state.copyWith(queueLoading: true, queueLoadIncomplete: false);
     final success = await _queueLoader.loadRemaining(
       generation: generation,
       totalCount: total,
@@ -1976,6 +2144,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         addToPlaylist(batch);
       },
     );
+    _finishQueueLoad(generation, success);
     // 仅当代次未变化时才执行 touchPlaylist，避免对错误的歌单更新时间
     if (success && !_queueLoader.isSuperseded(generation)) {
       ref.read(playlistNotifierProvider.notifier).touchPlaylist(playlistId);
@@ -2031,7 +2200,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         0,
         firstPageSongs.length - 1,
       );
-      await playPlaylist(firstPageSongs, startIndex: safeStartIndex);
+      final playing = playPlaylist(firstPageSongs, startIndex: safeStartIndex);
 
       if (total > firstPageSongs.length) {
         // 记录当前代次，传给后台加载任务用于检测是否过期
@@ -2052,6 +2221,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         debugPrint('[Player] playAllSongs: all songs loaded in first page');
       }
 
+      await playing;
       return total;
     } catch (e, st) {
       debugPrint('[Player] playAllSongs error: $e\n$st');
@@ -2078,6 +2248,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     int? year,
     int? decade,
   }) async {
+    if (_loadGeneration != generation) return;
+    state = state.copyWith(queueLoading: true, queueLoadIncomplete: false);
     final success = await _queueLoader.loadRemaining(
       generation: generation,
       totalCount: total,
@@ -2103,6 +2275,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
         addToPlaylist(batch);
       },
     );
+    _finishQueueLoad(generation, success);
     if (success && !_queueLoader.isSuperseded(generation)) {
       _savePlaybackState();
     }
@@ -2214,6 +2387,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     _sleepTimerLogic.cancel();
     state = state.copyWith(clearSleepTimer: true);
   }
+
+  Future<void> playQueueTrack(int index) => _playAtIndex(index);
 
   /// 播放指定索引
   Future<void> _playAtIndex(int index) async {

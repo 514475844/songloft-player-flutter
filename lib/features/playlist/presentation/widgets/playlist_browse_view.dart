@@ -64,6 +64,10 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
   final Set<int> _selectedPlaylistIds = {};
 
   bool _isSortMode = false;
+  PlaylistViewSort _viewSort = PlaylistViewSort.saved;
+  List<Playlist>? _viewSortSource;
+  List<Playlist> _viewSorted = const [];
+  bool _sortLoadScheduled = false;
   List<Playlist> _sortablePlaylists = [];
 
   bool _showHiddenState = false;
@@ -80,6 +84,7 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
   bool get isSortMode => _isSortMode;
   int get selectedCount => _selectedPlaylistIds.length;
   bool get showHidden => _showHiddenState;
+  PlaylistViewSort get viewSort => _viewSort;
 
   void _notify() => widget.onModeChanged?.call();
 
@@ -104,6 +109,8 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
       _searchDebounce?.cancel();
       _searchController.clear();
       _searchKeyword = '';
+      _viewSort = PlaylistViewSort.saved;
+      _viewSortSource = null;
       _isSelectionMode = false;
       _selectedPlaylistIds.clear();
       _isSortMode = false;
@@ -216,6 +223,17 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
   }
 
   Widget _buildContent(BuildContext context, PaginatedPlaylistsState state) {
+    if (_viewSort != PlaylistViewSort.saved && state.hasMore) {
+      if (state.loadMoreError case final error?) {
+        return ErrorView(
+          message: error.toString(),
+          onRetry:
+              () => ref.read(playlistListProvider(_query).notifier).loadAll(),
+        );
+      }
+      _ensureFullListForSort(state);
+      return const Center(child: CircularProgressIndicator());
+    }
     if (state.items.isEmpty) return _buildEmpty(context);
 
     final layout =
@@ -225,9 +243,14 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
     final currentPlaylistId = ref.watch(sourcePlaylistIdProvider);
     final isPlaying = ref.watch(isPlayingProvider);
 
+    if (!identical(_viewSortSource, state.items)) {
+      _viewSortSource = state.items;
+      _viewSorted = sortPlaylistsForView(state.items, _viewSort);
+    }
+
     return BrowseCollectionView(
       layout: layout,
-      itemCount: state.items.length,
+      itemCount: _viewSorted.length,
       scrollController: _scrollController,
       isLoadingMore: state.isLoadingMore,
       onRefresh: () async {
@@ -235,7 +258,7 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
         ref.invalidate(playlistListProvider(_query));
       },
       cardBuilder: (context, index) {
-        final playlist = state.items[index];
+        final playlist = _viewSorted[index];
         void onTap() => context.push('/playlists/${playlist.id}');
         void onEdit() => _showEditDialog(playlist);
         final VoidCallback? onDelete =
@@ -474,6 +497,29 @@ class PlaylistBrowseViewState extends ConsumerState<PlaylistBrowseView> {
       _sortablePlaylists = [];
     });
     _notify();
+  }
+
+  void setViewSort(PlaylistViewSort mode) {
+    if (mode == _viewSort) return;
+    setState(() {
+      _viewSort = mode;
+      _viewSortSource = null;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    _notify();
+  }
+
+  void _ensureFullListForSort(PaginatedPlaylistsState state) {
+    if (_sortLoadScheduled || state.isLoadingMore) return;
+    _sortLoadScheduled = true;
+    final query = _query;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _sortLoadScheduled = false;
+      if (!mounted || _viewSort == PlaylistViewSort.saved || query != _query) {
+        return;
+      }
+      unawaited(ref.read(playlistListProvider(query).notifier).loadAll());
+    });
   }
 
   Future<void> autoSortByName({bool ascending = true}) async {

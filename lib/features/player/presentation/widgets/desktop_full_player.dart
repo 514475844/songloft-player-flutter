@@ -23,7 +23,10 @@ import 'play_controls.dart';
 import 'popup_controls.dart';
 import 'progress_bar.dart';
 import '../utils/full_player_route.dart';
+import '../../../../core/platform/airplay_service.dart';
+import '../../../../shared/utils/responsive_snackbar.dart';
 import '../utils/player_song_actions.dart';
+import 'ab_loop_sheet.dart';
 import 'vinyl_ring.dart';
 import 'video_player_surface.dart';
 import 'video_stage.dart';
@@ -163,6 +166,7 @@ class _DesktopFullPlayerState extends ConsumerState<DesktopFullPlayer>
                                         coverUrl,
                                         effectiveCover,
                                         palette: palette,
+                                        onDoubleTap: notifier.togglePlay,
                                       ),
                                     ),
                                   ),
@@ -301,12 +305,23 @@ class _DesktopFullPlayerState extends ConsumerState<DesktopFullPlayer>
                     ? Theme.of(context).colorScheme.primary
                     : topBarColor,
           ),
-          onSelected: (value) {
+          onSelected: (value) async {
             switch (value) {
               case 'equalizer':
                 showEqualizerSheet(context);
               case 'audio_track':
                 showAudioTrackSheet(context, ref);
+              case 'ab_loop':
+                showAbLoopSheet(context);
+              case 'airplay':
+                final opened = await AirPlayService.showPicker();
+                if (!opened && context.mounted) {
+                  ResponsiveSnackBar.showError(
+                    context,
+                    message:
+                        AppLocalizations.of(context).playerAirPlayUnavailable,
+                  );
+                }
               case 'sleep_timer':
                 SleepTimerSheet.show(
                   context,
@@ -350,6 +365,26 @@ class _DesktopFullPlayerState extends ConsumerState<DesktopFullPlayer>
                 song != null &&
                 ref.read(songCacheProvider.notifier).isCached(song.id);
             return [
+              if (state.canSeek && notifier.canSetAbLoop)
+                PopupMenuItem(
+                  value: 'ab_loop',
+                  child: ListTile(
+                    leading: const Icon(Icons.repeat_rounded),
+                    title: Text(AppLocalizations.of(context).playerAbLoop),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              if (AirPlayService.isSupported)
+                PopupMenuItem(
+                  value: 'airplay',
+                  child: ListTile(
+                    leading: const Icon(Icons.airplay_rounded),
+                    title: Text(AppLocalizations.of(context).playerAirPlay),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
               // 均衡器依赖 libmpv，Web 无 libmpv 不生效，故 Web 隐藏
               if (!kIsWeb)
                 PopupMenuItem(
@@ -442,32 +477,37 @@ class _DesktopFullPlayerState extends ConsumerState<DesktopFullPlayer>
     String? coverUrl,
     double size, {
     CoverPalette? palette,
+    required VoidCallback onDoubleTap,
   }) {
     final theme = Theme.of(context);
     final glowColor = palette?.vibrantColor ?? palette?.dominantColor;
 
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.xlAll,
-        color: theme.colorScheme.surfaceContainerHighest,
-        boxShadow:
-            glowColor != null
-                ? AppEffects.primaryGlow(glowColor)
-                : AppEffects.softGlow(theme.colorScheme.onSurface),
+    return GestureDetector(
+      onDoubleTap: onDoubleTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.xlAll,
+          color: theme.colorScheme.surfaceContainerHighest,
+          boxShadow:
+              glowColor != null
+                  ? AppEffects.primaryGlow(glowColor)
+                  : AppEffects.softGlow(theme.colorScheme.onSurface),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child:
+            coverUrl != null
+                ? ExcludeSemantics(
+                  child: Image.network(
+                    UrlHelper.buildCoverUrl(coverUrl, width: 300),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _buildPlaceholder(theme, size),
+                  ),
+                )
+                : _buildPlaceholder(theme, size),
       ),
-      clipBehavior: Clip.antiAlias,
-      child:
-          coverUrl != null
-              ? ExcludeSemantics(
-                child: Image.network(
-                  UrlHelper.buildCoverUrl(coverUrl, width: 300),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _buildPlaceholder(theme, size),
-                ),
-              )
-              : _buildPlaceholder(theme, size),
     );
   }
 

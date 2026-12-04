@@ -3,7 +3,6 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:songloft_flutter/features/player/domain/playback_context.dart';
 import 'package:songloft_flutter/features/player/domain/player_state.dart';
 import 'package:songloft_flutter/features/player/presentation/providers/player_provider.dart';
 import 'package:songloft_flutter/features/player/presentation/queue_page.dart';
@@ -66,13 +65,7 @@ class _Player extends PlayerNotifier {
   Future<void> removeFromPlaylist(int index) async => removed = index;
 
   @override
-  Future<void> playPlaylist(
-    List<Song> songs, {
-    int startIndex = 0,
-    int? sourcePlaylistId,
-    PlaybackContext? context,
-    bool keepContext = false,
-  }) async => played = startIndex;
+  Future<void> playQueueTrack(int index) async => played = index;
 }
 
 class _StaticTitles extends SongTitleScrollingNotifier {

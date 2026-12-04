@@ -88,9 +88,23 @@ class SleepTimerStatus {
   }
 }
 
+class AbLoop {
+  final Duration start;
+  final Duration? end;
+
+  const AbLoop(this.start, [this.end]);
+
+  bool contains(Duration position) =>
+      position >= start && (end == null || position < end!);
+}
+
 /// 播放器状态
 class PlayerState {
   final Song? currentSong;
+  final AbLoop? abLoop;
+  final bool queueLoading;
+  final bool queueHydrating;
+  final bool queueLoadIncomplete;
   final List<Song> playlist;
   final int currentIndex;
   final bool hasPriorityNext; // 手动指定的下一首
@@ -120,6 +134,10 @@ class PlayerState {
 
   const PlayerState({
     this.currentSong,
+    this.abLoop,
+    this.queueLoading = false,
+    this.queueHydrating = false,
+    this.queueLoadIncomplete = false,
     this.playlist = const [],
     this.currentIndex = -1,
     this.hasPriorityNext = false,
@@ -202,6 +220,11 @@ class PlayerState {
   /// 复制并修改
   PlayerState copyWith({
     Song? currentSong,
+    AbLoop? abLoop,
+    bool clearAbLoop = false,
+    bool? queueLoading,
+    bool? queueHydrating,
+    bool? queueLoadIncomplete,
     List<Song>? playlist,
     int? currentIndex,
     bool? hasPriorityNext,
@@ -230,6 +253,17 @@ class PlayerState {
   }) {
     return PlayerState(
       currentSong: clearCurrentSong ? null : (currentSong ?? this.currentSong),
+      abLoop:
+          clearAbLoop ||
+                  clearCurrentSong ||
+                  (currentSong != null &&
+                      (currentSong.id != this.currentSong?.id ||
+                          currentSong.type != this.currentSong?.type))
+              ? null
+              : abLoop ?? this.abLoop,
+      queueLoading: queueLoading ?? this.queueLoading,
+      queueHydrating: queueHydrating ?? this.queueHydrating,
+      queueLoadIncomplete: queueLoadIncomplete ?? this.queueLoadIncomplete,
       playlist: playlist ?? this.playlist,
       currentIndex: currentIndex ?? this.currentIndex,
       hasPriorityNext: hasPriorityNext ?? this.hasPriorityNext,

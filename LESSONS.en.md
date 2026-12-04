@@ -1,5 +1,15 @@
 # Flutter Client Development Lessons
 
+### Distinguish system seeks from A–B rewinds
+
+- While adding A–B repeat at baseline `2f97471`, subscribing to DLNA state from the player created a dependency cycle. Two casting navigation tests using the real providers failed. Clearing repeat from the existing casting-success callback restored both tests.
+- Route system and in-app seeks through the same destination check. Use the playback seek path for internal rewinds. The player regression covers seeks inside the segment, cancellation of a pending rewind when seeking outside, and minimum segment length. Seen 1× (2026-12-04).
+
+### Release queue loading state when a new playlist request supersedes it
+
+- The final review at Flutter baseline `2f97471` held the second page and failed a new playlist details request. The old request was stale, but its loaded queue still showed as loading. Clear the flag immediately and keep the existing queue marked as incomplete. The regression releases the old response and checks the source playlist, tracks, and loading state. Seen 1× (2026-12-04).
+- During the full run, the playback-progress conflict test could observe zero callbacks after waiting a fixed 50 milliseconds. Wait for the actual conflict callback, then drain the write queue with the next `begin` call before counting requests.
+
 ## Scope and Sources
 
 Record Flutter, providers, audio, Bundle mode, and native hosts in songloft-org/songloft-player. See the [local AI workflow](docs/en/ai-development.md) and parent host constraints. Existing AGENTS/business references remain authoritative; link evidence rather than duplicating incident histories.

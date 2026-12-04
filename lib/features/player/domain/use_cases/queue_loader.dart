@@ -32,7 +32,7 @@ class QueueLoader {
   /// 分批加载剩余歌曲。
   ///
   /// 从 [alreadyLoaded] 位置开始，每次抓取 [pageSize] 首，直到达到 [totalCount]
-  /// 或 fetch 返回空列表。每批完成后调用 [onBatch]。
+  /// 每批完成后调用 [onBatch]。未达到总数就返回空页时视为未补完。
   ///
   /// 返回 true 表示加载正常完成（或全部加载完毕），false 表示被取代或失败。
   Future<bool> loadRemaining({
@@ -66,7 +66,7 @@ class QueueLoader {
         // 网络请求返回后再次检查
         if (isSuperseded(generation)) return false;
 
-        if (batch == null || batch.isEmpty) break;
+        if (batch == null || batch.isEmpty) return false;
 
         onBatch(batch);
         offset += batch.length;
@@ -162,7 +162,7 @@ class QueueLoader {
       }
 
       if (isSuperseded(generation)) return false;
-      if (batch == null || batch.isEmpty) break;
+      if (batch == null || batch.isEmpty) return false;
 
       onBatch(batch);
       cursor += batch.length;

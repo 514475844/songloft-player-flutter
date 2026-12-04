@@ -20,6 +20,7 @@ class Playlist {
   final String sortBy; // 视图排序字段
   final String sortOrder; // 视图排序方向
   final int songCount;
+  final double? totalDuration; // Total duration of known tracks, in seconds.
 
   /// 歌单内网络歌曲（songs.type=remote）数量，>0 即视为「网络歌单」。
   /// 歌单表本身没有来源字段，只能由歌曲反推（songloft-org/songloft#445）。
@@ -39,6 +40,7 @@ class Playlist {
     this.sortBy = 'position',
     this.sortOrder = 'asc',
     this.songCount = 0,
+    this.totalDuration,
     this.remoteCount = 0,
     this.pinnedAt,
     required this.createdAt,
@@ -56,6 +58,7 @@ class Playlist {
       sortBy: json['sort_by'] as String? ?? 'position',
       sortOrder: json['sort_order'] as String? ?? 'asc',
       songCount: _intFromJson(json['song_count']),
+      totalDuration: (json['total_duration'] as num?)?.toDouble(),
       remoteCount: _intFromJson(json['remote_count']),
       pinnedAt: _nullableDateTimeFromJson(json['pinned_at']),
       createdAt: _dateTimeFromJson(json['created_at']),
@@ -74,6 +77,7 @@ class Playlist {
       'sort_by': sortBy,
       'sort_order': sortOrder,
       'song_count': songCount,
+      if (totalDuration != null) 'total_duration': totalDuration,
       'remote_count': remoteCount,
       'pinned_at': pinnedAt?.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
@@ -92,6 +96,7 @@ class Playlist {
     String? sortBy,
     String? sortOrder,
     int? songCount,
+    double? totalDuration,
     int? remoteCount,
     DateTime? pinnedAt,
     DateTime? createdAt,
@@ -107,6 +112,7 @@ class Playlist {
       sortBy: sortBy ?? this.sortBy,
       sortOrder: sortOrder ?? this.sortOrder,
       songCount: songCount ?? this.songCount,
+      totalDuration: totalDuration ?? this.totalDuration,
       remoteCount: remoteCount ?? this.remoteCount,
       pinnedAt: pinnedAt ?? this.pinnedAt,
       createdAt: createdAt ?? this.createdAt,

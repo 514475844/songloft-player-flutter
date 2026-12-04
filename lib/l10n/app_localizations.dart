@@ -8975,6 +8975,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{count} 个歌单'**
   String tagPlaylistCount(int count);
+
+  /// No description provided for @playlistSortMostTracks.
+  ///
+  /// In zh, this message translates to:
+  /// **'按曲目数'**
+  String get playlistSortMostTracks;
+
+  /// No description provided for @playlistSortNewest.
+  ///
+  /// In zh, this message translates to:
+  /// **'按创建时间'**
+  String get playlistSortNewest;
+
+  /// No description provided for @playlistSortSavedOrder.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存顺序'**
+  String get playlistSortSavedOrder;
+
+  /// No description provided for @playerQueueSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'将队列存为歌单'**
+  String get playerQueueSave;
+
+  /// No description provided for @playerQueueSaveLoaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅保存已加载曲目'**
+  String get playerQueueSaveLoaded;
+
+  /// No description provided for @playerQueueStillLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列正在加载'**
+  String get playerQueueStillLoading;
+
+  /// No description provided for @playerQueueRetrySave.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试保存歌单'**
+  String get playerQueueRetrySave;
+
+  /// No description provided for @playerQueueCancelRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止重试'**
+  String get playerQueueCancelRetry;
+
+  /// No description provided for @playerQueueSaveRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分曲目保存失败。重试可继续保存到同一歌单。'**
+  String get playerQueueSaveRetry;
+
+  /// No description provided for @playerQueueSaveMixed.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲和电台需要分别保存到不同类型的歌单。'**
+  String get playerQueueSaveMixed;
+
+  /// No description provided for @playerQueueSaveUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列中没有可保存的曲库曲目。'**
+  String get playerQueueSaveUnavailable;
+
+  /// No description provided for @playerAbLoop.
+  ///
+  /// In zh, this message translates to:
+  /// **'A–B 片段复读'**
+  String get playerAbLoop;
+
+  /// No description provided for @playerAbSetA.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置 A 点'**
+  String get playerAbSetA;
+
+  /// No description provided for @playerAbSetB.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置 B 点'**
+  String get playerAbSetB;
+
+  /// No description provided for @playerAbClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除复读'**
+  String get playerAbClear;
+
+  /// No description provided for @playerAbInvalidEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'B 点需比 A 点晚至少半秒。'**
+  String get playerAbInvalidEnd;
+
+  /// No description provided for @playerAirPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'AirPlay'**
+  String get playerAirPlay;
+
+  /// No description provided for @playerAirPlayUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开 AirPlay 选择器。'**
+  String get playerAirPlayUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -9,8 +9,10 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/models/song.dart';
 import '../../../../shared/utils/responsive_snackbar.dart';
 import '../../../../shared/widgets/scrolling_text.dart';
+import '../../domain/player_state.dart';
 import '../providers/player_provider.dart';
 import 'queue_auto_scroll.dart';
+import 'queue_save_button.dart';
 
 /// 桌面端播放队列侧边栏
 /// 作为布局的一部分常驻显示在主内容区右侧
@@ -88,7 +90,7 @@ class _PlaylistDrawerState extends ConsumerState<PlaylistDrawer>
   /// 构建标题栏
   Widget _buildHeader(
     BuildContext context,
-    dynamic state,
+    PlayerState state,
     PlayerNotifier notifier,
     ThemeData theme,
     ColorScheme colorScheme,
@@ -123,6 +125,7 @@ class _PlaylistDrawerState extends ConsumerState<PlaylistDrawer>
             ),
           ),
           const Spacer(),
+          const QueueSaveButton(),
           // 清空按钮
           if (state.playlist.isNotEmpty)
             IconButton(
@@ -181,7 +184,7 @@ class _PlaylistDrawerState extends ConsumerState<PlaylistDrawer>
   Widget _buildQueueList(
     BuildContext context,
     WidgetRef ref,
-    dynamic state,
+    PlayerState state,
     PlayerNotifier notifier,
   ) {
     return ReorderableListView.builder(
@@ -204,12 +207,8 @@ class _PlaylistDrawerState extends ConsumerState<PlaylistDrawer>
           index: index,
           isCurrentSong: isCurrentSong,
           isPlaying: isPlaying,
-          onTap:
-              () => notifier.playPlaylist(
-                state.playlist,
-                startIndex: index,
-                keepContext: true,
-              ),
+          canReorder: !state.queueHydrating,
+          onTap: () => notifier.playQueueTrack(index),
           onRemove: () => _removeSong(context, notifier, index, song),
         );
       },
@@ -264,6 +263,7 @@ class _DrawerSongItem extends StatelessWidget {
   final int index;
   final bool isCurrentSong;
   final bool isPlaying;
+  final bool canReorder;
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
@@ -273,6 +273,7 @@ class _DrawerSongItem extends StatelessWidget {
     required this.index,
     required this.isCurrentSong,
     required this.isPlaying,
+    required this.canReorder,
     required this.onTap,
     required this.onRemove,
   });
@@ -311,17 +312,18 @@ class _DrawerSongItem extends StatelessWidget {
             child: Row(
               children: [
                 // 拖拽手柄
-                ReorderableDragStartListener(
-                  index: index,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.drag_handle_rounded,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
+                if (canReorder)
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.drag_handle_rounded,
+                        size: 16,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
                 // 封面
                 Container(
                   width: 36,

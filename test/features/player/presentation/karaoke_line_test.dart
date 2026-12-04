@@ -15,27 +15,15 @@ class _FakePlayerNotifier extends PlayerNotifier {
   void setPosition(Duration d) => state = state.copyWith(currentTime: d);
 }
 
-/// 从 KaraokeLine 渲染出的 RichText 中取出各**叶子**（含 text）span 的颜色。
-/// Text.rich 会把传入的 span 再包一层，故递归收集带 text 的叶子 span。
-List<Color?> _spanColors(WidgetTester tester) {
-  final rich = tester.widget<RichText>(
-    find.descendant(
-      of: find.byType(KaraokeLine),
-      matching: find.byType(RichText),
-    ),
-  );
-  final colors = <Color?>[];
-  void walk(InlineSpan span) {
-    if (span is TextSpan) {
-      if (span.text != null) colors.add(span.style?.color);
-      for (final c in span.children ?? const <InlineSpan>[]) {
-        walk(c);
-      }
-    }
-  }
+Finder _fill() => find.descendant(
+  of: find.byType(KaraokeLine),
+  matching: find.byType(ClipPath),
+);
 
-  walk(rich.text);
-  return colors;
+double _filledWidth(WidgetTester tester) {
+  final fill = _fill();
+  final clip = tester.widget<ClipPath>(fill);
+  return clip.clipper!.getClip(tester.getSize(fill)).getBounds().width;
 }
 
 void main() {
@@ -70,37 +58,32 @@ void main() {
     return container.read(playerStateProvider.notifier) as _FakePlayerNotifier;
   }
 
-  testWidgets('位置为 0 时两字均未唱（inactive）', (tester) async {
+  testWidgets('before the first word only the inactive line is painted', (
+    tester,
+  ) async {
     await pumpKaraoke(tester);
+    expect(_fill(), findsNothing);
+    expect(tester.widget<Text>(find.text('AB')).style?.color, inactive);
+  });
+
+  testWidgets('word progress fills half a character from its leading edge', (
+    tester,
+  ) async {
+    final player = await pumpKaraoke(tester);
+    player.setPosition(const Duration(seconds: 1));
     await tester.pump();
-    final colors = _spanColors(tester);
-    expect(colors, hasLength(2));
-    expect(colors[0], inactive);
-    expect(colors[1], inactive);
-  });
+    final firstWord = _filledWidth(tester);
 
-  testWidgets('进度推进到第二字中段：首字全亮，次字过渡', (tester) async {
-    final player = await pumpKaraoke(tester);
     player.setPosition(const Duration(milliseconds: 1500));
-    await tester.pump(); // 触发 ref.listen 重锚 + 重绘
+    await tester.pump();
+    final partial = _filledWidth(tester);
 
-    final colors = _spanColors(tester);
-    // 首字已唱完 → active
-    expect(colors[0], active);
-    // 次字处于 [1s,2s) 的 50% → 介于 inactive 与 active 之间
-    final mid = colors[1]!;
-    expect(mid, isNot(active));
-    expect(mid, isNot(inactive));
-    expect(mid.r, greaterThan(inactive.r)); // 红分量随进度上升
-  });
-
-  testWidgets('位置越过整行末尾：两字全亮', (tester) async {
-    final player = await pumpKaraoke(tester);
     player.setPosition(const Duration(seconds: 3));
     await tester.pump();
+    final full = _filledWidth(tester);
 
-    final colors = _spanColors(tester);
-    expect(colors[0], active);
-    expect(colors[1], active);
+    expect(firstWord, greaterThan(0));
+    expect(partial, closeTo((firstWord + full) / 2, 0.1));
+    expect(find.text('AB'), findsNWidgets(2));
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -97,10 +98,10 @@ void main() {
   );
   test('conflict blocks automatic updates and informs the caller', () async {
     final adapter = ProgressAdapter()..conflict = true;
-    var conflicts = 0;
+    final notified = Completer<void>();
     final sync = PlaylistProgressSync(
       Dio()..httpClientAdapter = adapter,
-      onConflict: () => conflicts++,
+      onConflict: notified.complete,
     );
     await sync.begin(3);
     sync.ready = true;
@@ -110,9 +111,11 @@ void main() {
     );
     sync.save(state);
     sync.save(state);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(conflicts, 1);
+    await notified.future.timeout(const Duration(seconds: 5));
     expect(sync.blocked, true);
+    await sync.begin(
+      3,
+    ); // Wait for the pending writes before counting requests.
     expect(adapter.bodies.length, 1);
   });
 }

@@ -10,7 +10,9 @@ import '../domain/playlist.dart';
 class PlaylistApi {
   final Dio dio;
 
-  PlaylistApi(this.dio);
+  final CancelToken? cancelToken;
+
+  PlaylistApi(this.dio, {this.cancelToken});
 
   /// 获取歌单列表
   /// GET /api/v1/playlists?type=normal&song_source=remote&keyword=&limit=20&offset=0
@@ -67,6 +69,7 @@ class PlaylistApi {
     final response = await dio.post(
       '${AppConfig.apiPrefix}/playlists',
       data: data,
+      cancelToken: cancelToken,
     );
     return Playlist.fromJson(response.data as Map<String, dynamic>);
   }
@@ -186,6 +189,7 @@ class PlaylistApi {
     final response = await dio.post<Map<String, dynamic>>(
       '${AppConfig.apiPrefix}/playlists/$id/songs',
       data: {'song_ids': songIds},
+      cancelToken: cancelToken,
     );
     final data = response.data ?? const <String, dynamic>{};
     return (
@@ -246,6 +250,7 @@ class PlaylistApi {
     final response = await dio.get<Map<String, dynamic>>(
       '${AppConfig.apiPrefix}/playlists/$id/song-ids',
       queryParameters: params,
+      cancelToken: cancelToken,
     );
     final ids = response.data?['ids'] as List<dynamic>? ?? const [];
     return ids.map((e) => (e as num).toInt()).toList();

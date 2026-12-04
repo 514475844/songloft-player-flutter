@@ -88,6 +88,9 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
   VoidCallback? onPauseHlsVideo;
   void Function(Duration position)? onSeekHlsVideo;
 
+  /// Explicit seek from app controls or a system media session.
+  void Function(Duration position)? onManualSeek;
+
   bool _isCurrentSongFavorited = false;
 
   /// 通知栏回调（由 PlayerNotifier 设置）
@@ -96,6 +99,7 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
   VoidCallback? onSongCompleted;
   VoidCallback? onPlaybackError;
   VoidCallback? onPlaybackCancelled;
+  VoidCallback? onPlaybackStopped;
   Future<bool> Function()? onPlayRequested;
   VoidCallback? onToggleFavorite;
   Future<void> Function()? onTaskRemovedCallback;
@@ -362,11 +366,16 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
   PlaybackState _buildPlaybackState() {
     final playing = !_stopped && (_player.playing || _liveReconnecting);
     return PlaybackState(
-      controls: buildMediaControls(
-        playing: playing,
-        favoriteSupported: _favoriteControlSupported,
-        favorited: _isCurrentSongFavorited,
-      ),
+      controls: [
+        ...buildMediaControls(
+          playing: playing,
+          favoriteSupported: _favoriteControlSupported,
+          favorited: _isCurrentSongFavorited,
+        ),
+        // audio_service_web registers relative browser seeks from controls.
+        if (kIsWeb) MediaControl.rewind,
+        if (kIsWeb) MediaControl.fastForward,
+      ],
       // 显式声明 play/pause/skip 系统动作：Android 13+ 通知与灵动岛/锁屏的媒体控件由系统
       // 依据 MediaSession 的 action 位渲染，除 controls 带入的动作外再补一层，确保上一首/
       // 下一首/播放暂停在系统媒体面板上恒为可用（songloft-org/songloft-player#23）。
@@ -489,6 +498,7 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> stop() async {
     if (_disposed) return;
     debugPrint('[AudioService] ⏹️ stop() 被调用');
+    onPlaybackStopped?.call();
     // 底层迟到的 ready/completed 事件不能重新建立通知或触发自动切歌。
     _stopped = true;
     _resumeAfterInterruption = false;
@@ -523,6 +533,11 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) {
+    onManualSeek?.call(position);
+    return seekForPlayback(position);
+  }
+
+  Future<void> seekForPlayback(Duration position) {
     debugPrint('[AudioService] ⏩ seek() 被调用: ${position.inSeconds}s');
     // Web HLS 视频主控模式：just_audio 无音源，seek 必须落在 video 元素上，
     // 否则恢复播放进度 / 媒体会话 seek 会静默失效。

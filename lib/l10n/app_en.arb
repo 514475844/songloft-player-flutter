@@ -2952,5 +2952,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "playlistSortMostTracks": "Most tracks",
+  "playlistSortNewest": "Newest first",
+  "playlistSortSavedOrder": "Saved order",
+  "playerQueueSave": "Save queue as playlist",
+  "playerQueueSaveLoaded": "Save loaded tracks only",
+  "playerQueueStillLoading": "Queue is still loading",
+  "playerQueueRetrySave": "Retry saving playlist",
+  "playerQueueCancelRetry": "Stop retrying",
+  "playerQueueSaveRetry": "Some tracks could not be saved. Retry to finish saving to the same playlist.",
+  "playerQueueSaveMixed": "Music and radio stations need separate playlists.",
+  "playerQueueSaveUnavailable": "No library tracks in this queue can be saved.",
+  "playerAbLoop": "A–B repeat",
+  "playerAbSetA": "Set A",
+  "playerAbSetB": "Set B",
+  "playerAbClear": "Clear repeat",
+  "playerAbInvalidEnd": "Set B at least half a second after A.",
+  "playerAirPlay": "AirPlay",
+  "playerAirPlayUnavailable": "Could not open the AirPlay picker."
 }

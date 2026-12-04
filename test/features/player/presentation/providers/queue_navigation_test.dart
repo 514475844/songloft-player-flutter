@@ -36,6 +36,16 @@ class _Audio implements SongloftAudioHandler {
   final attempted = <int>[];
   final failedIds = <int>{};
   final seeks = <Duration>[];
+  final positions = StreamController<Duration>.broadcast(sync: true);
+  final durations = StreamController<Duration?>.broadcast(sync: true);
+  final states = StreamController<ja.PlayerState>.broadcast(sync: true);
+  @override
+  bool hlsVideoPrimaryMode = false;
+
+  @override
+  void Function(Duration)? onManualSeek;
+  @override
+  VoidCallback? onPlaybackStopped;
   Completer<void>? playGate;
   @override
   VoidCallback? onSongCompleted;
@@ -46,11 +56,11 @@ class _Audio implements SongloftAudioHandler {
   @override
   Future<bool> Function()? onPlayRequested;
   @override
-  Stream<Duration> get positionStream => const Stream.empty();
+  Stream<Duration> get positionStream => positions.stream;
   @override
-  Stream<Duration?> get durationStream => const Stream.empty();
+  Stream<Duration?> get durationStream => durations.stream;
   @override
-  Stream<ja.PlayerState> get playerStateStream => const Stream.empty();
+  Stream<ja.PlayerState> get playerStateStream => states.stream;
   @override
   ja.ProcessingState get processingState => ja.ProcessingState.ready;
   @override
@@ -71,11 +81,21 @@ class _Audio implements SongloftAudioHandler {
   @override
   Future<void> setVolume(double volume) async {}
   @override
-  Future<void> stop() async => onPlaybackCancelled?.call();
+  Future<void> stop() async {
+    onPlaybackStopped?.call();
+    onPlaybackCancelled?.call();
+  }
+
   @override
   Future<void> pause() async => onPlaybackCancelled?.call();
   @override
-  Future<void> seek(Duration position) async => seeks.add(position);
+  Future<void> seek(Duration position) {
+    onManualSeek?.call(position);
+    return seekForPlayback(position);
+  }
+
+  @override
+  Future<void> seekForPlayback(Duration position) async => seeks.add(position);
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
@@ -152,6 +172,7 @@ void main() {
   late _DlnaTransport dlna;
   late PlayerNotifier player;
   late Directory temporaryDirectory;
+  late Dio dio;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -162,7 +183,7 @@ void main() {
     );
     audio = _Audio();
     dlna = _DlnaTransport();
-    final dio = Dio();
+    dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest:
@@ -200,6 +221,9 @@ void main() {
   tearDown(() async {
     container.dispose();
     await dlna.completed.close();
+    await audio.positions.close();
+    await audio.durations.close();
+    await audio.states.close();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
@@ -511,6 +535,40 @@ void main() {
     },
   );
   test(
+    'A–B rewinds internally and lets an outside system seek cancel a pending rewind',
+    () async {
+      await player.playPlaylist([_song(1), _song(2)]);
+      audio.durations.add(const Duration(seconds: 30));
+      audio.positions.add(const Duration(seconds: 5));
+      audio.states.add(ja.PlayerState(true, ja.ProcessingState.ready));
+      player.markAbLoopStart();
+      audio.positions.add(const Duration(milliseconds: 5200));
+      expect(player.markAbLoopEnd(), isFalse);
+      audio.positions.add(const Duration(seconds: 6));
+      expect(player.markAbLoopEnd(), isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(audio.seeks, [const Duration(seconds: 5)]);
+
+      await audio.seek(const Duration(milliseconds: 5500));
+      expect(
+        container.read(playerStateProvider).abLoop?.end,
+        const Duration(seconds: 6),
+      );
+
+      audio.positions.add(const Duration(milliseconds: 5550));
+      audio.positions.add(const Duration(seconds: 6));
+      await audio.seek(const Duration(seconds: 15));
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(playerStateProvider).abLoop, isNull);
+      expect(audio.seeks, [
+        const Duration(seconds: 5),
+        const Duration(milliseconds: 5500),
+        const Duration(seconds: 15),
+      ]);
+    },
+  );
+
+  test(
     'DLNA failure clears pending history navigation before going back',
     () async {
       await player.setPlayMode(PlayMode.random);
@@ -536,6 +594,67 @@ void main() {
       expect(dlna.titles.last, 'Song 2');
       await player.playPrev();
       expect(container.read(playerStateProvider).currentSong?.id, 1);
+    },
+  );
+
+  test(
+    'a failed replacement releases the interrupted playlist queue',
+    () async {
+      final tailRequested = Completer<void>();
+      final releaseTail = Completer<void>();
+      dio.interceptors.insert(
+        0,
+        InterceptorsWrapper(
+          onRequest: (request, handler) async {
+            final path = request.path;
+            Map<String, dynamic> data;
+            if (path.endsWith('/playlists/4')) {
+              handler.reject(DioException(requestOptions: request));
+              return;
+            } else if (path.endsWith('/playlists/3/song-ids')) {
+              data = {'ids': List.generate(150, (index) => index + 1)};
+            } else if (path.endsWith('/playlists/3/songs')) {
+              final offset = request.queryParameters['offset'] as int;
+              final limit = request.queryParameters['limit'] as int;
+              if (offset > 0) {
+                tailRequested.complete();
+                await releaseTail.future;
+              }
+              data = {
+                'songs': List.generate(
+                  limit,
+                  (index) => _song(offset + index + 1).toJson(),
+                ),
+                'total': 150,
+              };
+            } else if (path.endsWith('/playlists/3')) {
+              data = {'id': 3, 'name': 'Original playlist'};
+            } else {
+              handler.next(request);
+              return;
+            }
+            handler.resolve(Response(requestOptions: request, data: data));
+          },
+        ),
+      );
+      final playing = player.playPlaylistTarget(playlistId: 3, song: _song(1));
+      try {
+        await tailRequested.future.timeout(const Duration(seconds: 5));
+        expect(container.read(playerStateProvider).queueHydrating, isTrue);
+        await expectLater(
+          player.playPlaylistTarget(playlistId: 4),
+          throwsA(isA<DioException>()),
+        );
+        expect(container.read(playerStateProvider).queueHydrating, isFalse);
+        expect(container.read(playerStateProvider).queueLoadIncomplete, isTrue);
+      } finally {
+        releaseTail.complete();
+        await playing;
+      }
+      final state = container.read(playerStateProvider);
+      expect(state.playlist, hasLength(100));
+      expect(state.sourcePlaylistId, 3);
+      expect(state.queueLoadIncomplete, isTrue);
     },
   );
 

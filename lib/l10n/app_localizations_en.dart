@@ -5183,4 +5183,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String tagPlaylistCount(int count) {
     return '$count playlists';
   }
+
+  @override
+  String get playlistSortMostTracks => 'Most tracks';
+
+  @override
+  String get playlistSortNewest => 'Newest first';
+
+  @override
+  String get playlistSortSavedOrder => 'Saved order';
+
+  @override
+  String get playerQueueSave => 'Save queue as playlist';
+
+  @override
+  String get playerQueueSaveLoaded => 'Save loaded tracks only';
+
+  @override
+  String get playerQueueStillLoading => 'Queue is still loading';
+
+  @override
+  String get playerQueueRetrySave => 'Retry saving playlist';
+
+  @override
+  String get playerQueueCancelRetry => 'Stop retrying';
+
+  @override
+  String get playerQueueSaveRetry =>
+      'Some tracks could not be saved. Retry to finish saving to the same playlist.';
+
+  @override
+  String get playerQueueSaveMixed =>
+      'Music and radio stations need separate playlists.';
+
+  @override
+  String get playerQueueSaveUnavailable =>
+      'No library tracks in this queue can be saved.';
+
+  @override
+  String get playerAbLoop => 'A–B repeat';
+
+  @override
+  String get playerAbSetA => 'Set A';
+
+  @override
+  String get playerAbSetB => 'Set B';
+
+  @override
+  String get playerAbClear => 'Clear repeat';
+
+  @override
+  String get playerAbInvalidEnd => 'Set B at least half a second after A.';
+
+  @override
+  String get playerAirPlay => 'AirPlay';
+
+  @override
+  String get playerAirPlayUnavailable => 'Could not open the AirPlay picker.';
 }

@@ -11,6 +11,21 @@ Playlist _playlist(int id, String name) => Playlist(
 );
 
 void main() {
+  test('view modes preserve pins and ties without rewriting saved order', () {
+    final saved = [
+      _playlist(1, 'one').copyWith(songCount: 2, pinnedAt: DateTime(2024)),
+      _playlist(2, 'two').copyWith(songCount: 99, pinnedAt: DateTime(2025)),
+      _playlist(3, 'three').copyWith(songCount: 5, createdAt: DateTime(2025)),
+      _playlist(4, 'four').copyWith(songCount: 8),
+      _playlist(5, 'five').copyWith(songCount: 8, createdAt: DateTime(2026)),
+    ];
+    List<int> ids(PlaylistViewSort sort) =>
+        sortPlaylistsForView(saved, sort).map((p) => p.id).toList();
+    expect(ids(PlaylistViewSort.songCount), [1, 2, 4, 5, 3]);
+    expect(ids(PlaylistViewSort.created), [1, 2, 5, 3, 4]);
+    expect(ids(PlaylistViewSort.saved), [1, 2, 3, 4, 5]);
+  });
+
   group('extractLeadingNumber', () {
     test('extracts number from beginning', () {
       expect(extractLeadingNumber('03. 歌名'), 3);

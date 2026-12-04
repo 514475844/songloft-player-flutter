@@ -13,6 +13,7 @@ import '../../../shared/widgets/scrolling_text.dart';
 import '../domain/player_state.dart';
 import 'providers/player_provider.dart';
 import 'widgets/queue_auto_scroll.dart';
+import 'widgets/queue_save_button.dart';
 
 /// 播放队列底部弹窗
 /// 以浮层形式展示当前播放队列中的所有歌曲
@@ -137,7 +138,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
   /// 构建标题栏
   Widget _buildHeader(
     BuildContext context,
-    dynamic state,
+    PlayerState state,
     PlayerNotifier notifier,
     ThemeData theme,
     ColorScheme colorScheme,
@@ -181,6 +182,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
               ],
             ),
           ),
+          const QueueSaveButton(),
           // 清空按钮
           if (state.playlist.isNotEmpty)
             IconButton(
@@ -237,7 +239,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
   Widget _buildQueueList(
     BuildContext context,
     WidgetRef ref,
-    dynamic state,
+    PlayerState state,
     PlayerNotifier notifier,
     ScrollController scrollController,
   ) {
@@ -264,12 +266,8 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
           index: index,
           isCurrentSong: isCurrentSong,
           isPlaying: isPlaying,
-          onTap:
-              () => notifier.playPlaylist(
-                state.playlist,
-                startIndex: index,
-                keepContext: true,
-              ),
+          canReorder: !state.queueHydrating,
+          onTap: () => notifier.playQueueTrack(index),
           onRemove: () => _removeSong(context, notifier, index, song),
         );
       },
@@ -336,6 +334,7 @@ class _QueueSongItem extends StatelessWidget {
   final int index;
   final bool isCurrentSong;
   final bool isPlaying;
+  final bool canReorder;
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
@@ -345,6 +344,7 @@ class _QueueSongItem extends StatelessWidget {
     required this.index,
     required this.isCurrentSong,
     required this.isPlaying,
+    required this.canReorder,
     required this.onTap,
     required this.onRemove,
   });
@@ -379,17 +379,18 @@ class _QueueSongItem extends StatelessWidget {
             child: Row(
               children: [
                 // 拖拽手柄
-                ReorderableDragStartListener(
-                  index: index,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      Icons.drag_handle_rounded,
-                      size: 20,
-                      color: colorScheme.onSurfaceVariant,
+                if (canReorder)
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Icon(
+                        Icons.drag_handle_rounded,
+                        size: 20,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
                 // 封面
                 Container(
                   width: 48,

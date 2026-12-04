@@ -4959,4 +4959,58 @@ class AppLocalizationsZh extends AppLocalizations {
   String tagPlaylistCount(int count) {
     return '$count 个歌单';
   }
+
+  @override
+  String get playlistSortMostTracks => '按曲目数';
+
+  @override
+  String get playlistSortNewest => '按创建时间';
+
+  @override
+  String get playlistSortSavedOrder => '已保存顺序';
+
+  @override
+  String get playerQueueSave => '将队列存为歌单';
+
+  @override
+  String get playerQueueSaveLoaded => '仅保存已加载曲目';
+
+  @override
+  String get playerQueueStillLoading => '队列正在加载';
+
+  @override
+  String get playerQueueRetrySave => '重试保存歌单';
+
+  @override
+  String get playerQueueCancelRetry => '停止重试';
+
+  @override
+  String get playerQueueSaveRetry => '部分曲目保存失败。重试可继续保存到同一歌单。';
+
+  @override
+  String get playerQueueSaveMixed => '歌曲和电台需要分别保存到不同类型的歌单。';
+
+  @override
+  String get playerQueueSaveUnavailable => '队列中没有可保存的曲库曲目。';
+
+  @override
+  String get playerAbLoop => 'A–B 片段复读';
+
+  @override
+  String get playerAbSetA => '设置 A 点';
+
+  @override
+  String get playerAbSetB => '设置 B 点';
+
+  @override
+  String get playerAbClear => '清除复读';
+
+  @override
+  String get playerAbInvalidEnd => 'B 点需比 A 点晚至少半秒。';
+
+  @override
+  String get playerAirPlay => 'AirPlay';
+
+  @override
+  String get playerAirPlayUnavailable => '无法打开 AirPlay 选择器。';
 }

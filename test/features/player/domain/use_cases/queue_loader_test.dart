@@ -128,7 +128,7 @@ void main() {
         expect(fetchCount, 0);
       });
 
-      test('empty batch stops loading early', () async {
+      test('a premature empty batch leaves the queue incomplete', () async {
         int fetchCount = 0;
         final batches = <List<Song>>[];
 
@@ -146,7 +146,7 @@ void main() {
           onBatch: (songs) => batches.add(songs),
         );
 
-        expect(result, isTrue);
+        expect(result, isFalse);
         expect(fetchCount, 2);
         expect(batches.length, 1); // Only first batch had data
       });
