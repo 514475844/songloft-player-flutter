@@ -566,6 +566,31 @@ class SettingsApi {
     }
   }
 
+  /// Returns null when the connected server predates this setting.
+  Future<bool?> getPluginNetworkRestriction() async {
+    try {
+      final response = await dio.get(
+        '${AppConfig.apiPrefix}/settings/plugin-network-restriction',
+      );
+      return (response.data as Map<String, dynamic>)['enabled'] as bool;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<bool> setPluginNetworkRestriction(bool enabled) async {
+    try {
+      final response = await dio.put(
+        '${AppConfig.apiPrefix}/settings/plugin-network-restriction',
+        data: {'enabled': enabled},
+      );
+      return (response.data as Map<String, dynamic>)['enabled'] as bool;
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
   // ---------- 扫描后自动创建歌单（按目录结构生成歌单） ----------
 
   Future<bool> getScanAutoCreatePlaylists() async {

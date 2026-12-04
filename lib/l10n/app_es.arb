@@ -2443,8 +2443,10 @@
       }
     }
   },
+  "settingsPluginNetworkRestrictionTitle": "Restringir el acceso de los complementos a redes privadas",
+  "settingsPluginNetworkRestrictionSubtitle": "Al activar esta opción, el tráfico TCP y HTTP de los complementos hacia redes privadas debe coincidir con la lista anterior. Se rechazan las solicitudes por proxy cuyo destino no se puede verificar.",
   "settingsProxyAllowlistTitle": "Lista blanca de proxy para redes privadas",
-  "settingsProxyAllowlistEmpty": "Sin configurar (las direcciones privadas se rechazan)",
+  "settingsProxyAllowlistEmpty": "Sin configurar",
   "settingsProxyAllowlistCount": "{count} dirección(es)/rango(s) permitidos",
   "@settingsProxyAllowlistCount": {
     "placeholders": {
@@ -2455,7 +2457,7 @@
   },
   "settingsProxyAllowlistDialogDesc": "El proxy a direcciones privadas está bloqueado por defecto para evitar SSRF. Si necesitas que este servidor haga de proxy de recursos internos (p. ej. un WebDAV accesible solo en la LAN), indica aquí las direcciones permitidas.",
   "settingsProxyAllowlistLabel": "Direcciones permitidas (una por línea)",
-  "settingsProxyAllowlistHelper": "Una IP única (p. ej. 192.168.1.100) o rango CIDR (p. ej. 192.168.1.0/24) por línea. Solo afecta al proxy genérico de recursos.",
+  "settingsProxyAllowlistHelper": "Una IP o rango CIDR por línea. El proxy de recursos y los complementos restringidos comparten esta lista.",
   "settingsProxyAllowlistSaved": "Lista blanca de proxy de redes privadas guardada",
   "settingsInsecureTlsTitle": "Ignorar verificación de certificados SSL",
   "settingsInsecureTlsSubtitle": "Actívalo al conectar con un servidor con certificado HTTPS autofirmado o no válido. Se aplica a las solicitudes de API y a la reproducción de audio.",

@@ -4079,10 +4079,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsPluginNetworkRestrictionTitle => '限制插件访问私网';
+
+  @override
+  String get settingsPluginNetworkRestrictionSubtitle =>
+      '开启后，插件 TCP 和 HTTP 访问私网须命中上方的白名单。需要经代理且无法确认目标地址的请求会被拒绝。';
+
+  @override
   String get settingsProxyAllowlistTitle => '私网代理白名单';
 
   @override
-  String get settingsProxyAllowlistEmpty => '未配置（私网地址一律拒绝）';
+  String get settingsProxyAllowlistEmpty => '未配置';
 
   @override
   String settingsProxyAllowlistCount(int count) {
@@ -4098,7 +4105,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsProxyAllowlistHelper =>
-      '每行填一个单 IP（如 192.168.1.100）或 CIDR 网段（如 192.168.1.0/24）。仅影响通用资源代理，不影响其他功能。';
+      '每行填一个单 IP（如 192.168.1.100）或 CIDR 网段（如 192.168.1.0/24）。通用资源代理和启用限制的插件共用此名单。';
 
   @override
   String get settingsProxyAllowlistSaved => '已保存私网代理白名单';

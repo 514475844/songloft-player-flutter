@@ -723,9 +723,21 @@ class ProxyPrivateAllowlistNotifier extends AsyncNotifier<List<String>> {
 
   /// 覆盖式保存白名单。后端校验失败（非法条目）时抛出，交由调用方提示。
   Future<void> setValue(List<String> allowlist) async {
+    final previous = state;
+    if (previous.isLoading) return;
     final api = ref.read(settingsApiProvider);
-    final saved = await api.setProxyPrivateAllowlist(allowlist);
-    state = AsyncValue.data(saved);
+    state = const AsyncLoading();
+    try {
+      final saved = await api.setProxyPrivateAllowlist(allowlist);
+      if (ref.mounted && identical(ref.read(settingsApiProvider), api)) {
+        state = AsyncData(saved);
+      }
+    } catch (_) {
+      if (ref.mounted && identical(ref.read(settingsApiProvider), api)) {
+        state = previous;
+      }
+      rethrow;
+    }
   }
 }
 
@@ -734,6 +746,47 @@ final proxyPrivateAllowlistProvider =
     AsyncNotifierProvider<ProxyPrivateAllowlistNotifier, List<String>>(
       ProxyPrivateAllowlistNotifier.new,
     );
+
+typedef PluginNetworkRestrictionState = ({bool enabled, bool saving});
+
+class PluginNetworkRestrictionNotifier
+    extends AsyncNotifier<PluginNetworkRestrictionState?> {
+  @override
+  Future<PluginNetworkRestrictionState?> build() async {
+    final enabled =
+        await ref.watch(settingsApiProvider).getPluginNetworkRestriction();
+    return enabled == null ? null : (enabled: enabled, saving: false);
+  }
+
+  Future<void> setValue(bool enabled) async {
+    final previous = state;
+    final current = previous.value;
+    if (previous.isLoading ||
+        previous.hasError ||
+        current == null ||
+        current.saving) {
+      return;
+    }
+    final api = ref.read(settingsApiProvider);
+    state = AsyncData((enabled: current.enabled, saving: true));
+    try {
+      final saved = await api.setPluginNetworkRestriction(enabled);
+      if (ref.mounted && identical(ref.read(settingsApiProvider), api)) {
+        state = AsyncData((enabled: saved, saving: false));
+      }
+    } catch (_) {
+      if (ref.mounted && identical(ref.read(settingsApiProvider), api)) {
+        state = previous;
+      }
+      rethrow;
+    }
+  }
+}
+
+final pluginNetworkRestrictionProvider = AsyncNotifierProvider<
+  PluginNetworkRestrictionNotifier,
+  PluginNetworkRestrictionState?
+>(PluginNetworkRestrictionNotifier.new);
 
 // ============================================================================
 // 日志等级 Provider

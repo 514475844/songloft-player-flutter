@@ -7412,6 +7412,18 @@ abstract class AppLocalizations {
   /// **'目标响度已设为 {value} LUFS'**
   String settingsVolumeNormalizeLoudnessSaved(String value);
 
+  /// No description provided for @settingsPluginNetworkRestrictionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'限制插件访问私网'**
+  String get settingsPluginNetworkRestrictionTitle;
+
+  /// No description provided for @settingsPluginNetworkRestrictionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后，插件 TCP 和 HTTP 访问私网须命中上方的白名单。需要经代理且无法确认目标地址的请求会被拒绝。'**
+  String get settingsPluginNetworkRestrictionSubtitle;
+
   /// No description provided for @settingsProxyAllowlistTitle.
   ///
   /// In zh, this message translates to:
@@ -7421,7 +7433,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsProxyAllowlistEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'未配置（私网地址一律拒绝）'**
+  /// **'未配置'**
   String get settingsProxyAllowlistEmpty;
 
   /// No description provided for @settingsProxyAllowlistCount.
@@ -7445,7 +7457,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsProxyAllowlistHelper.
   ///
   /// In zh, this message translates to:
-  /// **'每行填一个单 IP（如 192.168.1.100）或 CIDR 网段（如 192.168.1.0/24）。仅影响通用资源代理，不影响其他功能。'**
+  /// **'每行填一个单 IP（如 192.168.1.100）或 CIDR 网段（如 192.168.1.0/24）。通用资源代理和启用限制的插件共用此名单。'**
   String get settingsProxyAllowlistHelper;
 
   /// No description provided for @settingsProxyAllowlistSaved.

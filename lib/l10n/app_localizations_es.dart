@@ -4339,12 +4339,19 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsPluginNetworkRestrictionTitle =>
+      'Restringir el acceso de los complementos a redes privadas';
+
+  @override
+  String get settingsPluginNetworkRestrictionSubtitle =>
+      'Al activar esta opción, el tráfico TCP y HTTP de los complementos hacia redes privadas debe coincidir con la lista anterior. Se rechazan las solicitudes por proxy cuyo destino no se puede verificar.';
+
+  @override
   String get settingsProxyAllowlistTitle =>
       'Lista blanca de proxy para redes privadas';
 
   @override
-  String get settingsProxyAllowlistEmpty =>
-      'Sin configurar (las direcciones privadas se rechazan)';
+  String get settingsProxyAllowlistEmpty => 'Sin configurar';
 
   @override
   String settingsProxyAllowlistCount(int count) {
@@ -4361,7 +4368,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsProxyAllowlistHelper =>
-      'Una IP única (p. ej. 192.168.1.100) o rango CIDR (p. ej. 192.168.1.0/24) por línea. Solo afecta al proxy genérico de recursos.';
+      'Una IP o rango CIDR por línea. El proxy de recursos y los complementos restringidos comparten esta lista.';
 
   @override
   String get settingsProxyAllowlistSaved =>

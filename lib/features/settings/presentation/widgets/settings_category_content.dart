@@ -681,6 +681,7 @@ class _SettingsCategoryContentState
 
   List<Widget> _buildNetworkItems() {
     final l10n = AppLocalizations.of(context);
+    final restrictionTile = _buildPluginNetworkRestrictionTile();
     return [
       SectionCard(
         title: l10n.settingsCategoryNetworkTitle,
@@ -693,6 +694,10 @@ class _SettingsCategoryContentState
           _buildHlsProxyTile(),
           const Divider(height: 1),
           _buildProxyAllowlistTile(),
+          if (restrictionTile != null) ...[
+            const Divider(height: 1),
+            restrictionTile,
+          ],
           const Divider(height: 1),
           _buildInsecureTlsTile(),
         ],
@@ -1363,6 +1368,51 @@ class _SettingsCategoryContentState
     );
   }
 
+  Widget? _buildPluginNetworkRestrictionTile() {
+    final l10n = AppLocalizations.of(context);
+    final setting = ref.watch(pluginNetworkRestrictionProvider);
+    final allowlistLoading = ref.watch(
+      proxyPrivateAllowlistProvider.select((value) => value.isLoading),
+    );
+    final value = setting.value;
+    if (setting.hasError) {
+      return ListTile(
+        leading: const Icon(Icons.shield_outlined),
+        title: Text(l10n.settingsPluginNetworkRestrictionTitle),
+        subtitle: Text(
+          l10n.settingsExcludeDirLoadFailed(setting.error.toString()),
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () => ref.invalidate(pluginNetworkRestrictionProvider),
+        ),
+      );
+    }
+    if (value == null) return null;
+    return SwitchListTile(
+      secondary: const Icon(Icons.shield_outlined),
+      title: Text(l10n.settingsPluginNetworkRestrictionTitle),
+      subtitle: Text(l10n.settingsPluginNetworkRestrictionSubtitle),
+      value: value.enabled,
+      onChanged:
+          setting.isLoading || value.saving || allowlistLoading
+              ? null
+              : (value) async {
+                try {
+                  await ref
+                      .read(pluginNetworkRestrictionProvider.notifier)
+                      .setValue(value);
+                } catch (error) {
+                  if (!mounted) return;
+                  ResponsiveSnackBar.showError(
+                    context,
+                    message: l10n.settingsSaveFailed(error.toString()),
+                  );
+                }
+              },
+    );
+  }
+
   Widget _buildProxyAllowlistTile() {
     final l10n = AppLocalizations.of(context);
     final allowlistAsync = ref.watch(proxyPrivateAllowlistProvider);
@@ -1426,7 +1476,7 @@ class _SettingsCategoryContentState
                 ],
               ),
         );
-        if (result == null) return;
+        if (!mounted || result == null) return;
         try {
           await ref
               .read(proxyPrivateAllowlistProvider.notifier)

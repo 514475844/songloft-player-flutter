@@ -4277,11 +4277,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsPluginNetworkRestrictionTitle =>
+      'Restrict plugin access to private networks';
+
+  @override
+  String get settingsPluginNetworkRestrictionSubtitle =>
+      'When enabled, plugin TCP and HTTP requests to private addresses must match the allowlist above. Proxy requests with unverifiable destinations are rejected.';
+
+  @override
   String get settingsProxyAllowlistTitle => 'Private network proxy allowlist';
 
   @override
-  String get settingsProxyAllowlistEmpty =>
-      'Not configured (private addresses are rejected)';
+  String get settingsProxyAllowlistEmpty => 'Not configured';
 
   @override
   String settingsProxyAllowlistCount(int count) {
@@ -4297,7 +4304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsProxyAllowlistHelper =>
-      'One single IP (e.g. 192.168.1.100) or CIDR range (e.g. 192.168.1.0/24) per line. Only affects the generic resource proxy.';
+      'One IP or CIDR range per line. The resource proxy and restricted plugins share this allowlist.';
 
   @override
   String get settingsProxyAllowlistSaved =>
