@@ -244,6 +244,12 @@
 - Not run：鸿蒙 4.2 实机通知布局；API 34 不能替代该设备验收。
 - Seen 1× (2026-10-14)。状态：经验；修复提交以 Git 为准，不把模拟器结果写成真机验收。
 
+### Windows 免安装包要随包提供 VC++ 运行库
+
+- [songloft-org/songloft#608](https://github.com/songloft-org/songloft/issues/608#issuecomment-7431796422) 的 Flutter 2.13.13 官方 Windows ZIP 在 Windows 10 19044 打开 MIoT 插件时，在页面发出请求前因 `MSVCP140.dll` 内的 `0xc0000005` 退出。故障时加载的是系统目录的 14.0.24215.1，两个 MIoT 版本都能触发。
+- 在同一份发布包中加入应用目录版 VC++ 14.44.35211.0，保持 Flutter 可执行文件和 WebView2 插件 DLL 的哈希不变。WebView2 158 成功打开插件，100 首夹具中拖到第 48 首，松手后加载封面。系统运行库版本保持不变。
+- 标准版与 Bundle 共用 CMake 安装规则。通过 `InstallRequiredSystemLibraries` 从构建工具链选择运行库并安装到可执行文件旁。Win10 x64 的最小 CMake 安装夹具从 0 个 VC++ DLL 变为包含 `msvcp140.dll`、`vcruntime140.dll` 和 `vcruntime140_1.dll`。这轮未重新构建完整 Flutter 发布包。Seen 1× (2026-12-05)。
+
 ### WIN-001：辅助窗口坐标测试不等于 WebView2 桌面输入验收
 
 - 范围：Windows 插件 WebView2、跨屏移动与残留区域鼠标输入。

@@ -244,6 +244,12 @@ Include rule, scope, full owner/repo#number, failure/fix commit SHAs, actual val
 - Not run: HarmonyOS 4.2 hardware notification layout; API 34 does not replace that acceptance.
 - Seen 1× (2026-10-14). Status: lesson; the fix commit is determined by Git, and emulator results do not imply hardware acceptance.
 
+### Include the Visual C++ runtime in the portable Windows package
+
+- In [songloft-org/songloft#608](https://github.com/songloft-org/songloft/issues/608#issuecomment-7431796422), the official Flutter 2.13.13 Windows ZIP exited with `0xc0000005` in `MSVCP140.dll` while opening MIoT on Windows 10 build 19044, before the plugin page made a request. The process loaded system runtime 14.0.24215.1, and both MIoT versions triggered the crash.
+- Adding app-local Visual C++ runtime 14.44.35211.0 to the same release preserved the executable and WebView2 plugin DLL hashes. WebView2 158 opened MIoT, dragged to track 48 in a 100-track fixture, and loaded covers on release. The system runtime version stayed the same.
+- The standard and Bundle builds share a CMake install step. Use `InstallRequiredSystemLibraries` to find the toolchain runtime and install it beside the executable. A minimal Windows 10 x64 CMake install fixture went from zero Visual C++ DLLs to including `msvcp140.dll`, `vcruntime140.dll`, and `vcruntime140_1.dll`. The full Flutter release package was not rebuilt. Seen 1× (2026-12-05).
+
 ### WIN-001: Auxiliary window coordinate tests do not verify WebView2 desktop input
 
 - Scope: Windows plugin WebView2, cross-monitor movement, and mouse input in abandoned screen regions.
