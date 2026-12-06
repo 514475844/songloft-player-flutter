@@ -276,7 +276,6 @@ class _CategorySongsPageState extends ConsumerState<CategorySongsPage>
       scrollController: _scrollController,
       coverUrl: widget.coverUrl,
       placeholderIcon: libraryViewIcon(widget.field),
-      onBack: () => Navigator.of(context).maybePop(),
       onRefresh: () async => ref.invalidate(categorySongsProvider(_key)),
       titleWidget: Text(
         _isSelectMode
@@ -290,7 +289,7 @@ class _CategorySongsPageState extends ConsumerState<CategorySongsPage>
                 tooltip: l10n.libraryExitSelection,
                 onPressed: _exitSelectMode,
               )
-              : null,
+              : const BackButton(),
       subtitle:
           _isSelectMode
               ? null

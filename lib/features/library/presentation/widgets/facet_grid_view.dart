@@ -17,6 +17,7 @@ import '../../../player/presentation/providers/player_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../playlist/presentation/providers/playlist_view_provider.dart';
 import '../providers/category_provider.dart';
+import 'song_category_link.dart';
 import 'library_view_switcher.dart';
 
 /// 某分类维度的 facet 浏览视图：顶部服务端搜索 + 通用 [BrowseCard] 卡片（grid/list 可切换）
@@ -207,16 +208,12 @@ class _FacetGridViewState extends ConsumerState<FacetGridView> {
           onPlayAll: () => _playFacet(facet.value),
           playAllTooltip: l10n.libraryPlayAll,
           onTap: () {
-            // value / cover 走 query 参数：Uri 负责编码，避免路径段里的 % / 等
-            // 字符引发 go_router 编解码问题（沿用原 categories_page 做法）。
             context.push(
-              Uri(
-                path: '/library/categories/${widget.field}',
-                queryParameters: {
-                  'value': facet.value,
-                  if (facet.coverUrl.isNotEmpty) 'cover': facet.coverUrl,
-                },
-              ).toString(),
+              songCategoryLocation(
+                widget.field,
+                facet.value,
+                coverUrl: facet.coverUrl,
+              ),
             );
           },
         );

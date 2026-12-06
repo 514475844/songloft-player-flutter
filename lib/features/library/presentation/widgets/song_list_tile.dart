@@ -11,6 +11,7 @@ import '../../../../shared/widgets/cover_image.dart';
 import '../../../../shared/widgets/favorite_button.dart';
 import '../../../../shared/widgets/scrolling_text.dart';
 import '../../../../shared/widgets/song_tile.dart';
+import 'song_category_link.dart';
 
 /// 桌面端「操作按钮」列宽度。tile 内的按钮区与列表表头占位需保持一致，
 /// 否则表头与行的操作列对不齐；宽度需容纳 7 个紧凑按钮
@@ -23,7 +24,7 @@ class SongListTile extends StatelessWidget {
   final int index;
   final bool isSelected;
   final bool isSelectionMode;
-  final bool isNarrow; // 窄屏模式（隐藏专辑列）
+  final bool isNarrow; // 窄表格的歌手与专辑共用一列
   final bool isCurrentSong; // 当前正在播放的歌曲
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -130,9 +131,47 @@ class SongListTile extends StatelessWidget {
           song.type == AppConstants.songTypeRadio
               ? '${l10n.libraryRadioMode}: ${_radioModeLabel(l10n)}'
               : null,
+      subtitle:
+          song.type == AppConstants.songTypeRadio
+              ? null
+              : _buildMetadata(context),
       menuActions: actions,
       onTap: isSelectionMode ? onSelect : onTap,
       onLongPress: isSelectionMode ? null : onLongPress,
+    );
+  }
+
+  Widget _buildMetadata(BuildContext context, {bool stacked = false}) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    final l10n = AppLocalizations.of(context);
+    final hasAlbum = song.album?.trim().isNotEmpty == true;
+    final hasArtist = song.artist?.trim().isNotEmpty == true;
+    final artist = SongCategoryLink(
+      song: song,
+      field: SongCategoryField.artist,
+      placeholder: l10n.libraryUnknownArtist,
+      enabled: !isSelectionMode,
+      style: TextStyle(color: color),
+    );
+    final album = SongCategoryLink(
+      song: song,
+      field: SongCategoryField.album,
+      enabled: !isSelectionMode,
+      style: TextStyle(color: color),
+    );
+    if (stacked) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [if (hasArtist || !hasAlbum) artist, if (hasAlbum) album],
+      );
+    }
+    return Row(
+      children: [
+        if (hasArtist || !hasAlbum) Flexible(child: artist),
+        if (hasArtist && hasAlbum) Text(' · ', style: TextStyle(color: color)),
+        if (hasAlbum) Flexible(child: album),
+      ],
     );
   }
 
@@ -205,24 +244,28 @@ class SongListTile extends StatelessWidget {
             // 艺术家
             Expanded(
               flex: 2,
-              child: Text(
-                song.artist ??
-                    AppLocalizations.of(context).libraryUnknownArtist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
+              child:
+                  isNarrow && song.type != AppConstants.songTypeRadio
+                      ? _buildMetadata(context, stacked: true)
+                      : SongCategoryLink(
+                        song: song,
+                        field: SongCategoryField.artist,
+                        placeholder:
+                            AppLocalizations.of(context).libraryUnknownArtist,
+                        enabled: !isSelectionMode,
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      ),
             ),
             const SizedBox(width: 16),
             // 专辑（窄屏隐藏）
             if (!isNarrow) ...[
               Expanded(
                 flex: 2,
-                child: Text(
-                  song.album ??
-                      AppLocalizations.of(context).libraryUnknownAlbum,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: SongCategoryLink(
+                  song: song,
+                  field: SongCategoryField.album,
+                  placeholder: AppLocalizations.of(context).libraryUnknownAlbum,
+                  enabled: !isSelectionMode,
                   style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
               ),

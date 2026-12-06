@@ -1,5 +1,12 @@
 # Flutter Client Development Lessons
 
+### Keep detail pages opened from the full player on the same Navigator
+
+- [songloft-org/songloft#619](https://github.com/songloft-org/songloft/issues/619) used baseline `bb16282`. Pushing a library ShellRoute detail page directly from the root-navigator player reused the library Navigator's key. The song request returned 200 in Chrome while the detail pane stayed blank. An isolated regression reproduced the Navigator's `keyReservation` assertion.
+- Register the shared detail page under `/player` for links opened from the full player. Start with the library ShellRoute on the stack, open the player, follow the detail link, then go back to the player and the library. Seen 1× (2026-12-06).
+- At a 1200 px browser viewport, the two sidebars left too little room for both links on one row. Restoring the horizontal layout in a 680 px table fixture left the artist link only 4.2 px wide. Stack the links in narrow tables and check their hit areas at the width available to the table.
+- Verification on Linux x86_64 with Flutter 3.41.5 used the uncommitted source and test manifest digest `984319ed380a`. `flutter analyze --no-pub`, 879 Flutter tests, and the embedded Web build passed. Docker Chrome 121 at widths of 390 and 1200 px verified artist and album pages, duet selection, and back navigation. The same audio advanced from 0.67s to 2.21s at 390 px and from 0.82s to 2.68s at 1200 px while viewing the artist page. Native package and device checks remain pending.
+
 ### Distinguish system seeks from A–B rewinds
 
 - While adding A–B repeat at baseline `2f97471`, subscribing to DLNA state from the player created a dependency cycle. Two casting navigation tests using the real providers failed. Clearing repeat from the existing casting-success callback restored both tests.

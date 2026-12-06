@@ -45,6 +45,7 @@ class SongTile extends StatelessWidget {
   /// 追加到副标题（艺术家）后的补充信息，形如「艺术家 · 07-29 21:30」。
   /// 为空时副标题保持只显示艺术家。
   final String? subtitleSuffix;
+  final Widget? subtitle;
 
   final IconData placeholderIcon;
 
@@ -68,6 +69,7 @@ class SongTile extends StatelessWidget {
     this.showDuration = false,
     this.menuActions = const [],
     this.subtitleSuffix,
+    this.subtitle,
     this.placeholderIcon = Icons.music_note,
     this.onTap,
     this.onLongPress,
@@ -100,12 +102,14 @@ class SongTile extends StatelessWidget {
                 )
                 : null,
       ),
-      subtitle: Text(
-        _subtitleText(l10n),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: colorScheme.onSurfaceVariant),
-      ),
+      subtitle:
+          subtitle ??
+          Text(
+            _subtitleText(l10n),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          ),
       trailing: _buildTrailing(context),
     );
   }

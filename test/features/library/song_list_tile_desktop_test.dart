@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:songloft_flutter/features/library/presentation/providers/favorite_provider.dart';
+import 'package:songloft_flutter/features/library/presentation/widgets/song_category_link.dart';
 import 'package:songloft_flutter/features/library/presentation/widgets/song_list_tile.dart';
 import 'package:songloft_flutter/l10n/app_localizations.dart';
 import 'package:songloft_flutter/shared/models/song.dart';
@@ -61,6 +63,137 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('player metadata opens above the player and returns to it', (
+    tester,
+  ) async {
+    final song = _localSong();
+    final router = GoRouter(
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => Scaffold(body: child),
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const Text('Library'),
+            ),
+            GoRoute(
+              path: '/library/categories/:field',
+              builder: (context, state) => const Text('Library category'),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: '/player',
+          builder:
+              (context, state) => Scaffold(
+                body: SongCategoryLink(
+                  song: song,
+                  field: SongCategoryField.album,
+                ),
+              ),
+          routes: [
+            GoRoute(
+              path: 'categories/:field',
+              builder:
+                  (context, state) => Scaffold(
+                    appBar: AppBar(leading: const BackButton()),
+                    body: Text(
+                      'Player category ${state.uri.queryParameters['value']}',
+                    ),
+                  ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.push<void>('/player');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(song.album!));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Player category ${song.album}'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(song.album!), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Library'), findsOneWidget);
+  });
+
+  for (final width in [390.0, 680.0, 800.0]) {
+    testWidgets('metadata taps open the matching category at $width', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(width, 650));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var playCalls = 0;
+      final song = _localSong().copyWith(album: '专辑 / 100% +');
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder:
+                (context, state) => Scaffold(
+                  body: SongListTile(
+                    song: song,
+                    index: 0,
+                    isNarrow: width == 680,
+                    onTap: () => playCalls++,
+                  ),
+                ),
+          ),
+          GoRoute(
+            path: '/library/categories/:field',
+            builder:
+                (context, state) => Scaffold(
+                  body: Text(
+                    '${state.pathParameters['field']}=${state.uri.queryParameters['value']}',
+                  ),
+                ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [isSongFavoritedProvider.overrideWith((ref, id) => false)],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final (field, value) in [
+        ('artist', song.artist!),
+        ('album', song.album!),
+      ]) {
+        expect(tester.getSize(find.text(value)).width, greaterThan(20));
+        await tester.tap(find.text(value));
+        await tester.pumpAndSettle();
+        expect(find.text('$field=$value'), findsOneWidget);
+        expect(playCalls, 0);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(song.title));
+      await tester.pumpAndSettle();
+      expect(playCalls, 1);
+    });
+  }
+
   testWidgets('本地歌曲桌面布局：编辑按钮可见且无溢出', (tester) async {
     await _pump(tester, 1000, onPlayNext: () {}); // 桌面宽度，触发 _buildDesktopLayout
 

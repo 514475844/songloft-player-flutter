@@ -9,6 +9,7 @@ import '../../../../core/utils/url_helper.dart';
 import '../../../settings/presentation/providers/song_cache_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/favorite_button.dart';
+import '../../../library/presentation/widgets/song_category_link.dart';
 import '../../domain/player_state.dart';
 import '../providers/player_provider.dart';
 import '../queue_page.dart';
@@ -206,14 +207,14 @@ class _MobilePlayerState extends ConsumerState<MobilePlayer>
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      song.artist ??
+                    SongCategoryLink(
+                      song: song,
+                      field: SongCategoryField.artist,
+                      placeholder:
                           AppLocalizations.of(context).playerUnknownArtist,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -302,17 +303,18 @@ class _MobilePlayerState extends ConsumerState<MobilePlayer>
             tooltip: AppLocalizations.of(context).playerCollapse,
           ),
           // 歌曲信息（专辑名）
-          if (song?.album != null && song!.album!.isNotEmpty)
+          if (song != null && song.album?.trim().isNotEmpty == true)
             Expanded(
-              child: Text(
-                song.album!,
-                style: TextStyle(
-                  color: topBarColor.withValues(alpha: 0.9),
-                  fontSize: 14,
+              child: Center(
+                child: SongCategoryLink(
+                  song: song,
+                  field: SongCategoryField.album,
+                  style: TextStyle(
+                    color: topBarColor.withValues(alpha: 0.9),
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             )
           else

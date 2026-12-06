@@ -10,6 +10,7 @@ import '../../../../core/utils/url_helper.dart';
 import '../../../settings/presentation/providers/song_cache_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/favorite_button.dart';
+import '../../../library/presentation/widgets/song_category_link.dart';
 import '../../domain/player_state.dart';
 import '../providers/player_provider.dart';
 import '../queue_page.dart';
@@ -193,21 +194,51 @@ class _DesktopFullPlayerState extends ConsumerState<DesktopFullPlayer>
                                           ),
                                         ),
                                         const SizedBox(height: 8),
-                                        Text(
-                                          song.artist ??
-                                              AppLocalizations.of(
-                                                context,
-                                              ).playerUnknownArtist,
-                                          style: theme.textTheme.bodyLarge
-                                              ?.copyWith(
-                                                color:
-                                                    theme
-                                                        .colorScheme
-                                                        .onSurfaceVariant,
-                                              ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.md,
+                                          ),
+                                          child: DefaultTextStyle.merge(
+                                            style: theme.textTheme.bodyLarge
+                                                ?.copyWith(
+                                                  color:
+                                                      theme
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
+                                                ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Flexible(
+                                                  child: SongCategoryLink(
+                                                    song: song,
+                                                    field:
+                                                        SongCategoryField
+                                                            .artist,
+                                                    placeholder:
+                                                        AppLocalizations.of(
+                                                          context,
+                                                        ).playerUnknownArtist,
+                                                  ),
+                                                ),
+                                                if (song.album
+                                                        ?.trim()
+                                                        .isNotEmpty ==
+                                                    true) ...[
+                                                  const Text(' · '),
+                                                  Flexible(
+                                                    child: SongCategoryLink(
+                                                      song: song,
+                                                      field:
+                                                          SongCategoryField
+                                                              .album,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),

@@ -77,6 +77,14 @@ class _AuthChangeNotifier extends ChangeNotifier {
 /// 位于 MaterialApp 之下的 BuildContext 弹出对话框。
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+Widget _buildCategorySongsPage(BuildContext context, GoRouterState state) {
+  return CategorySongsPage(
+    field: state.pathParameters['field'] ?? '',
+    value: state.uri.queryParameters['value'] ?? '',
+    coverUrl: state.uri.queryParameters['cover'],
+  );
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authChangeNotifier = _AuthChangeNotifier(ref);
 
@@ -162,6 +170,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 分派规则与 shell_layout 的 _openFullPlayerForScreen 一致。
       GoRoute(
         path: AppRoutes.player,
+        routes: [
+          // Keep drill-downs above the root-navigator player. Pushing the
+          // library's ShellRoute here would mount its Navigator a second time.
+          GoRoute(path: 'categories/:field', builder: _buildCategorySongsPage),
+        ],
         pageBuilder: (context, state) {
           final page =
               int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 0;
@@ -222,16 +235,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // % / 等字符，放路径段会触发 go_router 的编解码歧义与双重解码。
           GoRoute(
             path: '/library/categories/:field',
-            builder: (context, state) {
-              final field = state.pathParameters['field'] ?? '';
-              final value = state.uri.queryParameters['value'] ?? '';
-              final cover = state.uri.queryParameters['cover'];
-              return CategorySongsPage(
-                field: field,
-                value: value,
-                coverUrl: cover,
-              );
-            },
+            builder: _buildCategorySongsPage,
           ),
 
           // 文件夹浏览下钻页
