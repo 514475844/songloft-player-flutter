@@ -414,7 +414,10 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
       updatePosition: _player.position,
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
-      queueIndex: 0,
+      // 不上报 queueIndex：本应用未向系统发布队列（MediaSession queue 为空），
+      // 若上报 activeQueueItemId=0，Android 蓝牙 AVRCP 的元数据同步检查
+      // （MediaPlayerWrapper.isMetadataSynced）会一直判定"未同步"，每次元数据更新只会
+      // 重置 2 秒超时，导致车机在连续播放时收不到"标题歌词"，只有暂停后才刷新。
     );
   }
 
