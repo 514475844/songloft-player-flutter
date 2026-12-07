@@ -2370,13 +2370,14 @@
   },
   "settingsImportReadFailed": "No se puede leer el contenido del archivo",
   "settingsImportPathFailed": "No se pudo obtener la ruta del archivo",
-  "settingsImportComplete": "Importación completada: {created} listas creadas, {merged} fusionadas, {songsCreated} canciones creadas, {songsMatched} coincidentes",
+  "settingsImportComplete": "Importación completada: {created} listas creadas, {merged} fusionadas, {songsCreated} canciones creadas, {songsMatched} coincidentes, {songsSkipped} omitidas",
   "@settingsImportComplete": {
     "placeholders": {
       "created": {},
       "merged": {},
       "songsCreated": {},
-      "songsMatched": {}
+      "songsMatched": {},
+      "songsSkipped": {}
     }
   },
   "settingsImportFailed": "Error al importar: {error}",

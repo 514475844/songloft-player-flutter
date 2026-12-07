@@ -2343,13 +2343,14 @@
   },
   "settingsImportReadFailed": "Unable to read file content",
   "settingsImportPathFailed": "Unable to get file path",
-  "settingsImportComplete": "Import complete: {created} playlists created, {merged} merged, {songsCreated} songs created, {songsMatched} matched",
+  "settingsImportComplete": "Import complete: {created} playlists created, {merged} merged, {songsCreated} songs created, {songsMatched} matched, {songsSkipped} skipped",
   "@settingsImportComplete": {
     "placeholders": {
       "created": {},
       "merged": {},
       "songsCreated": {},
-      "songsMatched": {}
+      "songsMatched": {},
+      "songsSkipped": {}
     }
   },
   "settingsImportFailed": "Import failed: {error}",

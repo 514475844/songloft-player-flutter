@@ -4248,8 +4248,9 @@ class AppLocalizationsEs extends AppLocalizations {
     Object merged,
     Object songsCreated,
     Object songsMatched,
+    Object songsSkipped,
   ) {
-    return 'Importación completada: $created listas creadas, $merged fusionadas, $songsCreated canciones creadas, $songsMatched coincidentes';
+    return 'Importación completada: $created listas creadas, $merged fusionadas, $songsCreated canciones creadas, $songsMatched coincidentes, $songsSkipped omitidas';
   }
 
   @override

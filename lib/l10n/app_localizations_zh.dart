@@ -3993,8 +3993,9 @@ class AppLocalizationsZh extends AppLocalizations {
     Object merged,
     Object songsCreated,
     Object songsMatched,
+    Object songsSkipped,
   ) {
-    return '导入完成: 新建歌单 $created, 合并歌单 $merged, 新建歌曲 $songsCreated, 匹配歌曲 $songsMatched';
+    return '导入完成：新建歌单 $created，合并歌单 $merged，新建歌曲 $songsCreated，匹配歌曲 $songsMatched，跳过歌曲 $songsSkipped';
   }
 
   @override

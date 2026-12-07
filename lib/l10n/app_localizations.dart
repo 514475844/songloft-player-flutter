@@ -7272,12 +7272,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsImportComplete.
   ///
   /// In zh, this message translates to:
-  /// **'导入完成: 新建歌单 {created}, 合并歌单 {merged}, 新建歌曲 {songsCreated}, 匹配歌曲 {songsMatched}'**
+  /// **'导入完成：新建歌单 {created}，合并歌单 {merged}，新建歌曲 {songsCreated}，匹配歌曲 {songsMatched}，跳过歌曲 {songsSkipped}'**
   String settingsImportComplete(
     Object created,
     Object merged,
     Object songsCreated,
     Object songsMatched,
+    Object songsSkipped,
   );
 
   /// No description provided for @settingsImportFailed.

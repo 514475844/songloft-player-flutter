@@ -926,6 +926,7 @@ class _SettingsCategoryContentState
       final merged = data['playlists_merged'] ?? 0;
       final songsCreated = data['songs_created'] ?? 0;
       final songsMatched = data['songs_matched'] ?? 0;
+      final songsSkipped = data['songs_skipped'] ?? 0;
 
       ResponsiveSnackBar.show(
         context,
@@ -934,6 +935,7 @@ class _SettingsCategoryContentState
           merged,
           songsCreated,
           songsMatched,
+          songsSkipped,
         ),
       );
 
