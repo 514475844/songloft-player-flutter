@@ -2,7 +2,7 @@
 
 This file provides **entry-point information** for AI coding assistants working on the Songloft Flutter frontend. Code is the source of truth; this file contains navigation and conventions.
 
-See [AGENTS.md](AGENTS.md) for Chinese; keep content and structure synchronized.
+See [AGENTS.md](AGENTS.md) for Chinese; keep content and structure synchronized. Use generic names in documentation, examples, and screenshots. Keep third-party music platform branding and device brands marked for removal out of these materials.
 
 > **Detailed documentation**:
 > - AI development: [Workflow and retrospectives](docs/en/ai-development.md) · [Lessons](LESSONS.en.md)
@@ -71,7 +71,7 @@ flutter analyze
 flutter test
 
 ./scripts/build-frontend.sh <platform|all>
-./scripts/release-frontend.sh <patch|minor|major>
+./scripts/bump-version.sh <patch|minor|major>
 ```
 
 ---
@@ -92,7 +92,7 @@ dart format lib/ test/
 - **Routing**: declarative go_router; `AppRoutes` constants and `redirect` auth guards.
 - **HTTP**: Dio in `core/network/api_client.dart`; `AuthInterceptor` refreshes dual JWT tokens.
 - **Theme**: Material 3, seed `indigo-500`; no hardcoded colors, use `Theme.of(context).colorScheme`.
-- **Responsive**: Mobile < 600px, Tablet 600–900px, Desktop 900–1920px, TV >= 1920px.
+- **Responsive**: Mobile < 600px, Tablet 600–899px, Desktop ≥ 900px. Widescreen requires a width of at least 900px and an aspect ratio above 2.2:1. TV mode uses device detection and a local preference.
 - **Conditional imports**: stub/native pairs for Web-incompatible functionality, such as `plugin_webview_page.dart` / `_native.dart` / `_stub.dart`.
 - **Imports**: relative paths (`../../`).
 - **Lints**: `prefer_const_constructors`, `prefer_single_quotes`, `avoid_print`, `prefer_const_declarations` in `analysis_options.yaml`.

@@ -2,7 +2,7 @@
 
 本文件为 AI 编程助手提供 Songloft Flutter 前端的**入口信息**。代码本身是真实来源，本文件仅提供导航和约定。
 
-英文版见 [AGENTS.en.md](AGENTS.en.md)，内容、结构与本文件同步。
+英文版见 [AGENTS.en.md](AGENTS.en.md)，内容、结构与本文件同步。文档、示例和截图使用通用名称，不展示第三方音乐平台或已要求隐去的设备品牌名称和商标。
 
 > **详细文档**：
 > - AI 开发：[流程与复盘](docs/cn/ai-development.md) · [经验记录](LESSONS.md)
@@ -38,7 +38,7 @@ lib/
 │   ├── platform/          # live_activity_service（iOS Live Activity）
 │   ├── router/            # app_router（GoRouter + 认证守卫）
 │   ├── storage/           # secure_storage、app_preferences、playback_state、lyric_cache
-│   ├── theme/             # app_theme（Material 3）、responsive（4 级断点）、tv_theme、app_dimensions
+│   ├── theme/             # app_theme（Material 3）、responsive（宽度与宽高比）、tv_theme、app_dimensions
 │   ├── tracely/           # tracely_client（可选监控）
 │   └── utils/             # formatters、platform_utils、url_helper、window_tray_manager、color_extraction
 ├── features/              # 功能模块，每个含 data/domain/presentation 三层
@@ -72,7 +72,7 @@ flutter test                                           # 运行测试
 
 # 构建脚本
 ./scripts/build-frontend.sh <platform|all>             # 多平台构建
-./scripts/release-frontend.sh <patch|minor|major>      # 版本发布
+./scripts/bump-version.sh <patch|minor|major>      # 版本发布
 ```
 
 ---
@@ -93,7 +93,7 @@ dart format lib/ test/
 - **路由**：go_router 声明式路由，路径常量定义在 `AppRoutes`，认证守卫在 `redirect` 中
 - **HTTP**：Dio 封装在 `core/network/api_client.dart`，`AuthInterceptor` 自动处理 JWT 双 Token 刷新
 - **主题**：Material 3，seedColor `indigo-500`，**禁止**硬编码颜色值，一律 `Theme.of(context).colorScheme`
-- **响应式**：4 级断点 — Mobile < 600px / Tablet 600-900px / Desktop 900-1920px / TV >= 1920px
+- **响应式**：Mobile < 600px，Tablet 600–899px，Desktop ≥ 900px。宽度 ≥ 900px 且宽高比 > 2.2:1 时进入 Widescreen。TV 模式由设备检测和本机偏好控制。
 - **条件导入**：Web 平台不支持的功能用 stub + native 文件对（如 `plugin_webview_page.dart` / `_native.dart` / `_stub.dart`）
 - **import 路径**：相对路径（`../../`）
 - **Lint 规则**（`analysis_options.yaml`）：`prefer_const_constructors`、`prefer_single_quotes`、`avoid_print`、`prefer_const_declarations`

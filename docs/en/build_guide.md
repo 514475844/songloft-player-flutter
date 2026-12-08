@@ -1,355 +1,59 @@
-# Songloft Flutter Frontend Build Guide
+# Songloft Flutter build guide
 
-## 📦 Overview
+## Requirements
 
-`build-frontend.sh` builds the Songloft Flutter frontend, supporting per-platform builds or parallel builds across all platforms.
+[pubspec.yaml](../../pubspec.yaml) declares Flutter 3.41.0 and Dart 3.7.0 as minimum versions. To reproduce a release, use the Flutter version pinned for your platform in the [standard workflow](../../.github/workflows/build-and-release.yml) or the [backend Bundle workflow](https://github.com/songloft-org/songloft/blob/main/.github/workflows/release.yml). Web and native jobs can use different SDK versions.
 
-### Supported Platforms
+- Linux x64 needs a C++ toolchain, CMake, Ninja, pkg-config, and GTK 3 development packages. Playback also needs system libmpv. See the [platform notes](platform-notes.md#linux).
+- Windows x64 needs Visual Studio with the Desktop development with C++ workload and the Windows SDK. Keep the complete extracted directory when running the portable package.
+- Build macOS and iOS on macOS with Xcode and CocoaPods. Unsigned iOS IPAs need re-signing before installation.
+- Android needs JDK 17 and the Android SDK and NDK required by Flutter and the Gradle project. The app requires Android 7.0 (API 24) or later.
 
-- ✅ **Web** - Standalone deployment
-- ✅ **Web Embedded** - Embedded mode (for embedding into Go backend)
-- ✅ **Linux** - Desktop app
-- ✅ **Windows** - Desktop app (requires Windows)
-- ✅ **macOS** - Desktop app (requires macOS)
-- ✅ **Android** - APK + AAB (requires Android SDK)
-- ⚠️ **iOS** - Can only be built on macOS
+## Build from the client repository
 
-## 🚀 Quick Start
-
-### Method 1: Using Makefile (Recommended)
+Run these commands from the Flutter client repository root. The script runs `flutter pub get` first. The second argument sets the output root. The default is `songloft-player-build/` beside the client repository.
 
 ```bash
-# Build a specific platform
-make build-frontend PLATFORM=web
-make build-frontend PLATFORM=linux
-make build-frontend PLATFORM=android
+bash scripts/build-frontend.sh web ./frontend-build
+bash scripts/build-frontend.sh android ./frontend-build
+bash scripts/build-frontend.sh all ./frontend-build
+```
 
-# Build to a custom output directory
-make build-frontend PLATFORM=web OUTPUT_DIR=/tmp/songloft-player-build
+The `all` target launches builds in parallel. It starts Windows on Windows and macOS and iOS on macOS. It also attempts Linux. Choose an individual target to avoid jobs your host cannot build and to reduce memory use.
 
-# Build all platforms supported by the current system
+| Argument | Output under the output root |
+| --- | --- |
+| `web` | `web-standalone/`, served independently with the API address entered at login |
+| `web-embedded` | `web-embedded/`, with same-origin API access and local Web engine resources |
+| `linux` | `linux/bundle/`, with optional DEB, RPM, and AppImage packages |
+| `windows` | `windows/bundle/`, with optional portable ZIP and EXE installer |
+| `macos` | `macos/*.app`, with optional DMG |
+| `android` | `android/apk/app-release.apk` (universal APK) and `android/bundle/*.aab` |
+| `ios` | `ios/*.app` and `ios/songloft-ios-nosign.ipa` |
+
+Desktop installers need fastforge or the corresponding system packaging tools. If a tool is missing, check the base bundle first. Logs are under the output directory’s `.build_logs/`, for example `web-standalone.log` and `android.log`. Set `DEBUG=1` to produce Web source maps. See the [release package inventory](https://songloft.hanxi.cc/en/release-packages) for official asset names.
+
+The legacy Dockerfile defaults to Flutter 3.29.3, below the project's minimum. To reuse it, select a compatible `FLUTTER_VERSION` and check the Android SDK, build tools and NDK required by that Flutter version. The corresponding GitHub Actions workflows build official releases.
+
+## Build from the main repository
+
+Run these in the Songloft repository root. The default output is `clients/player-build/`.
+
+```bash
+make build-frontend-web
+make build-frontend-flutter-web-embedded
+make build-frontend-android
 make build-frontend-all
-
-# Shortcut targets
-make build-frontend-web        # Web standalone
-make build-frontend-linux      # Linux desktop
-make build-frontend-windows    # Windows desktop
-make build-frontend-macos      # macOS desktop
-make build-frontend-android    # Android APK + AAB
-make build-frontend-ios        # iOS (macOS only)
 ```
 
-### Method 2: Running the Script Directly
+The desktop and iOS targets are `make build-frontend-linux`, `make build-frontend-windows`, `make build-frontend-macos`, and `make build-frontend-ios`. For example, `make build-frontend-web OUTPUT_DIR=./frontend-build` overrides the output directory.
 
-```bash
-# Build a single platform
-./songloft-player/scripts/build-frontend.sh web
-./songloft-player/scripts/build-frontend.sh linux
-./songloft-player/scripts/build-frontend.sh android
+`make build-frontend-web-embedded` builds Lynx Web, the default frontend for the full backend. To embed Flutter, run `make build-frontend-flutter-web-embedded` before compiling the full Go build. Both targets use `clients/player-build/web-embedded/` by default.
 
-# Specify output directory
-./songloft-player/scripts/build-frontend.sh web /tmp/songloft-player-build
+## Bundle FFmpeg assets
 
-# Build all platforms (unsupported platforms are skipped automatically)
-./songloft-player/scripts/build-frontend.sh all
-```
+Android packages tools for `arm64-v8a`, `armeabi-v7a`, and `x86_64` under the APK's `lib/<ABI>/`. The backend executes them from the installed `nativeLibraryDir`. The Linux, Windows, and macOS launchers pass the packaged tool paths to Go. On macOS the tools are signed before the app.
 
-## ⚡ Parallel Build
+On iOS, `make build-go-mobile-ios SONGLOFT_FFMPEG_IOS_ASSET=/path/to/staged/ios-ffmpeg` links the libraries into `Songloft.xcframework`. Use the main repository's `scripts/install-ffmpeg-asset.mjs` to unpack the verified iOS Release asset and pass the output directory to Make. If the build fails, check `release_tag`, `source_commit`, and `manifest_sha256` in the resolution record. Release jobs pin both backend and client commits. See the [Bundle release guide](https://songloft.hanxi.cc/en/bundle-mode).
 
-### How It Works
-
-The script uses background processes (`&`) and the `wait` command to achieve true parallel builds:
-
-1. **Multiple build processes start simultaneously** — Web, Linux, Windows, macOS, Android all begin at once
-2. **Isolated logging** — Each platform's output is saved to a separate log file
-3. **Unified error handling** — Failures are checked after all processes complete
-
-### Performance Gains
-
-Compared to sequential builds, parallel builds significantly reduce total time:
-
-```
-Sequential: Web(2m) + Linux(5m) + Windows(5m) + macOS(5m) + Android(8m) = ~25 min
-Parallel:   max(Web, Linux, Windows, macOS, Android) = ~8-10 min
-```
-
-**Estimated 60-70% faster** 🚀
-
-## 📁 Output Structure
-
-```
-songloft-player-build/
-├── .build_logs/          # Build log directory
-│   ├── web.log
-│   ├── linux.log
-│   ├── windows.log
-│   ├── macos.log
-│   ├── android.log
-│   └── ios.log (if built)
-├── web-standalone/       # Web standalone deployment
-├── linux/                # Linux desktop
-├── windows/              # Windows desktop
-├── macos/                # macOS desktop
-├── android/
-│   ├── apk/              # app-release.apk (ARM64, ARMv7, x86_64)
-│   └── bundle/           # Android AAB files
-├── ios/                  # iOS app (macOS only)
-└── BUILD_REPORT.md       # Build report
-```
-
-## 🔍 Build Logs
-
-Each platform's build log is saved in `.build_logs/`:
-
-```bash
-# View Web build log
-cat songloft-player-build/.build_logs/web.log
-
-# List all logs
-ls -la songloft-player-build/.build_logs/
-```
-
-## ❌ Error Handling
-
-If a platform build fails:
-
-1. The script waits for all other platforms to complete
-2. Displays a failure message with the log file location
-3. Returns a non-zero exit code
-
-```bash
-# Check if any platform failed
-if [ $? -ne 0 ]; then
-    echo "Build failed. Check logs:"
-    ls songloft-player-build/.build_logs/*.log
-fi
-```
-
-## 📊 Build Report
-
-The script automatically generates `BUILD_REPORT.md` containing:
-
-- Build time and environment info
-- Artifact size per platform
-- File count statistics
-- Suggested next steps
-
-## 💡 Advanced Usage
-
-### 1. Using in CI/CD
-
-```yaml
-# GitHub Actions example — multi-platform matrix build
-jobs:
-  build:
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: web
-          - os: ubuntu-latest
-            platform: linux
-          - os: macos-latest
-            platform: macos
-          - os: macos-latest
-            platform: ios
-          - os: windows-latest
-            platform: windows
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.41.0'
-      - name: Build
-        run: ./songloft-player/scripts/build-frontend.sh ${{ matrix.platform }} ${{ runner.temp }}/songloft-player-build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: songloft-${{ matrix.platform }}
-          path: ${{ runner.temp }}/songloft-player-build/
-```
-
-### 2. Docker Build (Web + Linux + Android)
-
-```bash
-# Build all Linux-container-supported platforms (Web + Linux + Android) by default
-docker build -t songloft-frontend-builder songloft-player/
-
-# Build Web only
-docker build --build-arg BUILD_PLATFORM=web -t songloft-frontend-builder songloft-player/
-
-# Build Android only
-docker build --build-arg BUILD_PLATFORM=android -t songloft-frontend-builder songloft-player/
-
-# Extract artifacts to local directory
-docker create --name tmp-frontend songloft-frontend-builder
-docker cp tmp-frontend:/output/ ./songloft-player-build/
-docker rm tmp-frontend
-
-# Or use the convenience script (supports platform argument)
-./songloft-player/scripts/docker-build-frontend.sh              # Build all platforms
-./songloft-player/scripts/docker-build-frontend.sh android      # Build Android only
-```
-
-## 🛠️ Requirements
-
-### Common Requirements
-
-- Flutter SDK 3.41+
-- Dart SDK 3.7+
-- Bash shell
-
-### Platform-Specific Requirements
-
-**Linux:**
-```bash
-# Ubuntu/Debian
-sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev
-```
-
-**Windows:**
-- Visual Studio 2022 (with C++ Desktop Development workload)
-- Windows 10 SDK
-
-**macOS:**
-- Xcode 15+
-- CocoaPods (`sudo gem install cocoapods`)
-
-**Android:**
-- Android SDK
-- Android NDK
-- Java JDK 17+
-
-**iOS:**
-- macOS (required)
-- Xcode 15+
-- iOS SDK
-
-## 🐛 Troubleshooting
-
-### Issue 1: Build stuck on a platform
-
-Check the corresponding log file:
-
-```bash
-tail -f songloft-player-build/.build_logs/<platform>.log
-```
-
-### Issue 2: Out of memory
-
-Flutter builds are memory-intensive. Suggestions:
-
-- Close other applications
-- Increase swap space (Linux)
-- Build in batches (remove `&` for some platforms in the script)
-
-### Issue 3: Android build fails
-
-```bash
-# Accept licenses
-sdkmanager --licenses
-
-# Clean Gradle cache
-cd songloft-player
-flutter clean
-rm -rf android/.gradle
-```
-
-### Issue 4: iOS build fails (macOS)
-
-```bash
-# Clean Pods
-cd songloft-player/ios
-pod deintegrate
-pod install
-
-# Clean build
-flutter clean
-flutter pub get
-```
-
-## 📈 Performance Tips
-
-1. **Use SSD** — 30-50% faster builds
-2. **Enough RAM** — 16GB+ recommended
-3. **Network proxy** — Speeds up dependency downloads
-4. **Build cache** — Keep `.flutter-plugins` and related files
-
-## 📝 Sample Output
-
-```
-========================================
-Songloft Flutter Multi-Platform Parallel Build
-========================================
-
-Output dir:   /Users/hanxi/toy/songloft/songloft-player-build
-Frontend dir: /Users/hanxi/toy/songloft/songloft-player
-CPU cores:    8 (for concurrency control)
-
-Flutter version:
-Flutter 3.41.0 • channel stable
-
-[Prepare] Cleaning and creating output directory...
-✓ Output directory ready: /Users/hanxi/toy/songloft/frontend-build
-
-[Prepare] Installing Flutter dependencies...
-✓ Dependencies installed
-
-========================================
-[Parallel Build] Starting concurrent builds...
-========================================
-
-→ Starting Web build process
-→ Starting Linux build process
-→ Starting Windows build process
-→ Starting macOS build process
-→ Starting Android build process
-→ Starting iOS build process
-
-Waiting for all build processes to complete...
-
-[Web] Building Web standalone...
-[Linux] Building Linux...
-[Windows] Building Windows...
-[macOS] Building macOS...
-[Android] Building Android...
-[iOS] Building iOS...
-
-✓[Web] Web build complete
-✓[Linux] Linux build complete
-✓[Windows] Windows build complete
-✓[macOS] macOS build complete
-✓[Android] Android build complete
-✓[iOS] iOS build complete
-
-========================================
-✓ All platforms built successfully!
-========================================
-
-Total size: 2.1GB
-
-  Web (standalone):     45MB
-  Linux:               180MB
-  Windows:             220MB
-  macOS:               250MB
-  Android:             180MB
-  iOS:                 320MB
-
-Build report saved to: songloft-player-build/BUILD_REPORT.md
-```
-
-## FFmpeg assets in Bundle builds
-
-Bundle releases do not select FFmpeg independently in each platform job. The release workflow first resolves `manifest.json` from the `dev` or stable Release of `hanxi/ffmpeg-builder`, validates the concrete tag, platform, ABI, size, and SHA-256, then gives the same `ffmpeg-resolution.json` to the Android, desktop, and iOS jobs.
-
-Android puts the ELF tools for `arm64-v8a`, `armeabi-v7a`, and `x86_64` in the APK's `lib/<ABI>/` directory. The backend runs them from the app's installed `nativeLibraryDir`. Linux, Windows, and macOS launchers pass the packaged tool paths to the Go backend. macOS signs the tools before signing the app. On iOS, `make build-go-mobile-ios SONGLOFT_FFMPEG_IOS_ASSET=/path/to/staged/ios-ffmpeg` links the library into `Songloft.xcframework`. Stage the verified iOS Release asset with the backend repository's `scripts/install-ffmpeg-asset.mjs` and pass its output directory to Make. When builds fail, inspect `release_tag`, `source_commit`, and `manifest_sha256` in the resolution record.
-
-Offline builds may provide an explicitly resolved Release tag and a local asset cache. Re-resolve and verify the manifest and asset digests after changing the selected Release.
-
-## 📞 Support
-
-If you encounter any issues, refer to:
-
-1. Platform-specific build logs
-2. `BUILD_REPORT.md` build report
-3. Flutter official docs: https://docs.flutter.dev
+[简体中文](../cn/build_guide.md)

@@ -85,7 +85,7 @@ Release bodies contain automatically generated, categorized changes, with only i
 ./scripts/build-frontend.sh all
 ```
 
-Build artifacts are output to the `songloft-player-build/` directory.
+Builds default to `songloft-player-build/` beside the client repository. Pass a second argument to choose another output directory.
 
 ## 📝 Semantic Versioning
 

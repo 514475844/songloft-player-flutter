@@ -4,7 +4,7 @@
 
 ## Report and Screenshot Assessment
 
-The reporter supplied two screenshots of the same song. In “normal mode” the top of the background is dark, the active line and the refresh/tune icons are `#415F91`, inactive lines are near 50% onSurface, and a black overlay covers the top. The “MIoT” screenshot shows the plugin's own full player with a vivid purple ambient background and white lyrics.
+The reporter supplied two screenshots of the same song. In “normal mode” the top of the background is dark, the active line and the refresh/tune icons are `#415F91`, inactive lines are near 50% onSurface, and a black overlay covers the top. The “smart speaker plugin” screenshot shows the plugin's own full player with a vivid purple ambient background and white lyrics.
 
 Pixel sampling of the first screenshot finds `#415F91` (the light primary) in both the active line and icons, and RGB(91, 85, 95) in the background immediately around the active line: roughly 1.1:1 contrast. This combination belongs to the Flutter desktop full player from before #523, not to the current implementation. `git tag --contains` shows the readability change (`8a21e26`) shipping from v2.13.3 and the deeper cover wash (`a9e5dda`) from v2.13.4; v2.13.6 no longer paints a dark top overlay or uses the raw theme primary for the active line. The reporter's installed version and platform remain unconfirmed, so the screenshot cannot establish that the current version still has the dark-gray background and light-blue highlight.
 

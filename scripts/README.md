@@ -85,7 +85,7 @@ Release 正文展示自动生成的分类变更记录，`.github/release-notes.m
 ./scripts/build-frontend.sh all
 ```
 
-构建产物输出到 `songloft-player-build/` 目录。
+默认输出到与客户端仓库同级的 `songloft-player-build/`。第二个参数可指定其他输出目录。
 
 ## 📝 语义化版本控制
 

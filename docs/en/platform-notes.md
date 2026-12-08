@@ -17,7 +17,7 @@ Requires Android SDK, NDK, and JDK 17+.
 ### Runtime Notes
 
 - **Android 13+ (API 33)**: The `POST_NOTIFICATIONS` runtime permission must be requested, otherwise playback control notifications will not appear
-- **HyperOS 3 (Xiaomi)**: Set `androidStopForegroundOnPause: false`; without this, the foreground service is reclaimed on pause, interrupting background playback
+- **Android systems with strict background limits**: The client sets `androidStopForegroundOnPause: false` to prevent service reclamation on pause from interrupting background playback.
 - **Universal APK** — `flutter build apk --release` builds one APK with arm64-v8a, armeabi-v7a, and x86_64. The standard and Bundle editions each provide one universal APK.
 
 ### Device song cache directory
@@ -100,7 +100,7 @@ For [songloft-org/songloft#499](https://github.com/songloft-org/songloft/issues/
 Test package acceptance steps (record package version, build time, both monitors' scaling, and WebView2 Runtime version):
 
 1. Fully quit the old client, extract the new ZIP, and run its client. This native Windows patch requires replacing the complete package.
-2. Open the MIoT fullscreen song view on the primary monitor and drag the window to the secondary monitor. Test desktop left-clicks and context menus in the old plugin region.
+2. Open the smart speaker plugin fullscreen song view on the primary monitor and drag the window to the secondary monitor. Test desktop left-clicks and context menus in the old plugin region.
 3. Drag back and retest the abandoned secondary-monitor region. Cover negative screen coordinates and different DPI settings when available.
 4. Check plugin clicks, text entry, menus, and playback state. Moving the window should not reload the plugin because of this patch.
 5. Repeat desktop context menu and plugin display checks after minimization, hiding to the tray, and restoration. Existing reload-on-restore behavior is unchanged by this patch.

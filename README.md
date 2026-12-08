@@ -24,7 +24,7 @@ Songloft 跨平台音乐播放器，基于 Flutter 构建，支持 iOS、Android
 
 ## 截图
 
-https://github.com/songloft-org/songloft/issues/6
+[Flutter 播放器截图](docs/cn/issue-537.md)
 
 ## 下载安装
 
@@ -63,11 +63,12 @@ Release 正文展示版本变更，并保留本节的安装说明链接；历史
 - **响应式布局**: 3 级断点自适应（Mobile < 600px, Tablet 600-900px, Desktop 900px+），超宽屏（宽高比 > 2.2:1）自动切换 Dock 导航
 - **自适应导航**: 手机底栏、平板侧栏、桌面侧边菜单
 - **音乐播放**: 基于 just_audio，支持本地和网络歌曲，后台播放
-- **歌单管理**: 创建、编辑、删除歌单，添加/移除歌曲
+- **歌单管理**：创建、编辑和删除歌单，添加或移除曲目。数据管理支持歌单 JSON 导入、导出，并显示导入时跳过的曲目数
 - **歌曲库**：分页搜索与歌曲编辑，可组合筛选本地、网络歌曲与电台。曲库的「播放全部」排除电台、隐藏歌单与有声书歌单中的歌曲
+- **歌手与专辑**：在曲库和全屏播放器中点击歌手或专辑名称，打开对应详情。歌曲有多位署名歌手时，可先选择要查看的一位
 - **电台**：编辑单条电台，或多选电台批量设置自动、HLS、HTTP-FLV 或仅音频播放模式。仅音频模式会关闭视频内容
 - **主题切换**: 亮色/暗色/跟随系统
-- **JWT 认证**: 双 Token 机制，安全存储（自动降级）
+- **JWT 认证**: 双 Token 机制，按服务器保存在 SharedPreferences
 
 ## 环境要求
 
@@ -114,7 +115,7 @@ flutter build windows                                                          #
 本仓库通过 GitHub Actions 自动构建和发布：
 
 - **推送 `v*` tag** → 自动构建所有平台并创建正式 Release
-- **手动触发** → 构建并发布到分支名对应的 Release（如 `main`）
+- **向 `main` 推送构建相关改动或手动运行工作流** → 更新滚动 `dev` Release。手动运行时，附件仅包含所选平台本轮生成的文件
 
 工作流文件：[`.github/workflows/build-and-release.yml`](.github/workflows/build-and-release.yml)
 

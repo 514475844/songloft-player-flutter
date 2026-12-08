@@ -24,7 +24,7 @@ Settings → Playback → Keep screen on for lyrics keeps the display awake whil
 
 ## Screenshots
 
-https://github.com/songloft-org/songloft/issues/6
+[Flutter player screenshots](docs/en/issue-537.md)
 
 ## Download
 
@@ -63,11 +63,12 @@ Choose a file for your device under **Assets** on the release page. Some packagi
 - **Responsive layout**: 3-level breakpoints (Mobile < 600px, Tablet 600-900px, Desktop 900px+), ultra-wide screens (aspect ratio > 2.2:1) auto-switch to Dock navigation
 - **Adaptive navigation**: Bottom bar on mobile, sidebar on tablet, side menu on desktop
 - **Music playback**: Powered by just_audio, supports local and network songs, background playback
-- **Playlist management**: Create, edit, delete playlists, add/remove songs
+- **Playlist management**: Create, edit and delete playlists and add or remove tracks. Data management supports JSON import and export and reports skipped tracks after import
 - **Song library**: Paginated search and editing with combined filters for local tracks, remote tracks, and radio. Library Play All excludes radio and tracks in hidden or audiobook playlists
+- **Artists and albums**: Select an artist or album name in the library or full-screen player to open its detail page. For tracks with multiple credited artists, choose which artist to open
 - **Radio**: Set Automatic, HLS, HTTP-FLV, or Audio only for a station or a selection of stations. Audio only turns video off
 - **Theme**: Light / Dark / System
-- **JWT authentication**: Dual-token mechanism with secure storage (auto-fallback)
+- **JWT authentication**: Access and refresh tokens are stored per server in SharedPreferences
 
 ## Requirements
 
@@ -114,7 +115,7 @@ See [Build Guide](docs/en/build_guide.md) for details.
 This repository uses GitHub Actions for automated builds and releases:
 
 - **Push `v*` tag** → Automatically build all platforms and create a Release
-- **Manual trigger** → Build and publish to the branch-named Release (e.g. `main`)
+- **Push a build-related change to `main` or run the workflow manually** → Update the rolling `dev` release. A manual run includes only the assets built for its selected platforms
 
 Workflow file: [`.github/workflows/build-and-release.yml`](.github/workflows/build-and-release.yml)
 

@@ -17,7 +17,7 @@ sdkmanager --licenses   # 首次构建前接受许可证
 ### 运行时注意
 
 - **Android 13+（API 33）**：需运行时申请通知权限 `POST_NOTIFICATIONS`，否则无法显示播放控制通知
-- **HyperOS3**：需设置 `androidStopForegroundOnPause: false`，否则暂停时前台服务被回收，后台播放中断
+- **严格限制后台活动的 Android 系统**：客户端设置 `androidStopForegroundOnPause: false`，避免暂停时前台服务被回收而中断后台播放。
 - **通用 APK** — `flutter build apk --release` 生成一个包含 arm64-v8a、armeabi-v7a 和 x86_64 的 APK。标准版和 Bundle 版各提供一个通用 APK。
 
 ### 本机歌曲缓存目录
@@ -100,7 +100,7 @@ Windows 平台的 SharedPreferences 读取偶尔不稳定，`AuthInterceptor` �
 测试包验收步骤（记录包版本、构建时间、两屏缩放比例及 WebView2 Runtime 版本）：
 
 1. 完全退出旧客户端，解压并运行新 ZIP 中的客户端；Windows 原生补丁需要整包替换。
-2. 在主屏打开 MIoT 歌曲全屏，拖到副屏；在主屏原插件区域测试桌面左键、右键菜单。
+2. 在主屏打开智能音箱插件歌曲全屏，拖到副屏；在主屏原插件区域测试桌面左键、右键菜单。
 3. 再拖回主屏，复测副屏原区域；有负坐标或不同 DPI 的屏幕时也覆盖。
 4. 检查插件点击、输入、菜单及播放状态；移动期间插件不应因本补丁重载。
 5. 最小化、隐藏到托盘和恢复后重复检查桌面右键及插件显示；原有恢复时重载行为不因本补丁改变。
