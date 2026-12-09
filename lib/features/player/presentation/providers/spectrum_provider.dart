@@ -123,12 +123,17 @@ class SpectrumNotifier extends Notifier<SpectrumPlayback> {
       if (data == null) throw StateError('empty spectrum');
       final parsed = parseSpectrum(Uint8List.fromList(data));
       if (!ref.mounted) return;
+      // 请求期间可能已切歌：旧歌的慢响应不得覆盖新歌的频谱。
+      if (songId != _currentSongId) return;
       _loadedSongId = songId;
       state = SpectrumPlayback(data: parsed, positionMs: _positionMs);
       _emit();
     } catch (_) {
-      // 生成失败/网络错误：静默降级为无频谱，不影响播放
-      if (ref.mounted) state = const SpectrumPlayback();
+      // 生成失败/网络错误：静默降级为无频谱，不影响播放。
+      // 同样要防串歌：旧请求的失败不能清空当前新歌的频谱。
+      if (ref.mounted && songId == _currentSongId) {
+        state = const SpectrumPlayback();
+      }
     }
   }
 
