@@ -437,8 +437,11 @@ class SongCacheService {
       return;
     }
 
-    // 首数预检：已缓存条目已在上面 return，这里数的是新缓存后的总数。
-    if (maxSongs > 0 && cachedCount() + 1 > maxSongs) {
+    // 首数预检：available 的已缓存条目已在上面 return。
+    // 若 existing 存在但文件被外部删除（status=missing），它仍计入 cachedCount()，
+    // 这次是「重下」而非新增，须先扣除，否则满额时该文件永远无法重新缓存。
+    final effectiveCount = cachedCount() - (existing != null ? 1 : 0) + 1;
+    if (maxSongs > 0 && effectiveCount > maxSongs) {
       throw SongCacheCountLimitExceeded(cachedCount(), maxSongs);
     }
 
