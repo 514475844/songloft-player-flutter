@@ -405,6 +405,15 @@ void main() {
       await service.cache(song(3), tag: 'manual', maxSongs: 0);
       expect(service.isCached(3), true);
     });
+
+    test('re-downloading a cache whose file was deleted is not blocked by count limit', () async {
+      final old = await seed(1);
+      await File(old.first.path).delete();
+      // 上限就是 1 首，且唯一那首的文件被外部删掉：这次是重下，不是新增。
+      await service.cache(song(1), tag: 'manual', maxSongs: 1);
+      expect(service.isCached(1), true);
+      expect(await File(service.entry(1)!.path).exists(), true);
+    });
   });
 
   test('directory change rejects active migration', () async {
