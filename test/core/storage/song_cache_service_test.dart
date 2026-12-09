@@ -378,6 +378,35 @@ void main() {
     expect(await private.list().toList(), isEmpty);
   });
 
+  group('song count limit', () {
+    test('cachedCount reflects indexed entries', () async {
+      await seed(3);
+      expect(service.cachedCount(), 3);
+    });
+
+    test('rejects new song when count limit reached', () async {
+      await seed(2);
+      await expectLater(
+        service.cache(song(3), tag: 'manual', maxSongs: 2),
+        throwsA(isA<SongCacheCountLimitExceeded>()),
+      );
+      expect(service.isCached(3), false);
+    });
+
+    test('already cached song does not consume new quota', () async {
+      await seed(1);
+      // 已达上限，但同首歌只是并入新标签，应放行。
+      await service.cache(song(1), tag: 'dir:Pop', maxSongs: 1);
+      expect(service.isCached(1), true);
+    });
+
+    test('maxSongs=0 means unlimited', () async {
+      await seed(2);
+      await service.cache(song(3), tag: 'manual', maxSongs: 0);
+      expect(service.isCached(3), true);
+    });
+  });
+
   test('directory change rejects active migration', () async {
     await seed(1);
     await service.setDirectory(tree, 'Music');

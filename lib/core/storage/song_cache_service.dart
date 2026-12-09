@@ -34,6 +34,16 @@ class SongCacheBusy implements Exception {}
 
 class SongCacheStorageUnavailable implements Exception {}
 
+/// 缓存首数超过本地上限时抛出（[maxSongs] > 0 且已有缓存首数已达上限）。
+class SongCacheCountLimitExceeded implements Exception {
+  final int currentCount;
+  final int maxSongs;
+  const SongCacheCountLimitExceeded(this.currentCount, this.maxSongs);
+  @override
+  String toString() =>
+      'SongCacheCountLimitExceeded($currentCount/$maxSongs)';
+}
+
 String songCacheFileName(CachedSongEntry entry) {
   String clean(String text) =>
       text.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_').trim();
@@ -342,6 +352,9 @@ class SongCacheService {
   /// 全部缓存占用字节（内存汇总，快）。
   int totalSize() => _index.values.fold<int>(0, (sum, e) => sum + e.size);
 
+  /// 已缓存歌曲数（内存汇总，快）。
+  int cachedCount() => _index.length;
+
   /// 手动缓存的单曲（含 [kSongCacheTagManual] 标签）。
   List<CachedSongEntry> get manualEntries =>
       _index.values
@@ -370,14 +383,17 @@ class SongCacheService {
   ///
   /// [tag] 来源标签（[kSongCacheTagManual] 或 [songCachePlaylistTag]）。
   /// [quality] 下载音质（透传给 [UrlHelper.buildSongUrl]）。
-  /// [maxSize] 本地缓存上限字节（0 = 不限制）；预估超限时抛 [SongCacheLimitExceeded]。
+  /// [maxSize] 本地缓存容量上限字节（0 = 不限制）；预估超限时抛 [SongCacheLimitExceeded]。
+  /// [maxSongs] 本地缓存首数上限（0 = 不限制）；已达上限时抛 [SongCacheCountLimitExceeded]。
+  /// 两个上限并存，先到哪个就停。已缓存的歌不占新配额，仅并入标签。
   ///
-  /// 已缓存则仅并入标签、不重复下载。下载走 `.part` 临时文件 + rename 原子落地。
+  /// 下载走 `.part` 临时文件 + rename 原子落地。
   Future<void> cache(
     Song song, {
     required String tag,
     String quality = 'original',
     int maxSize = 0,
+    int maxSongs = 0,
     void Function(int received, int total)? onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -388,6 +404,7 @@ class SongCacheService {
         tag: tag,
         quality: quality,
         maxSize: maxSize,
+        maxSongs: maxSongs,
         onProgress: onProgress,
         cancelToken: cancelToken,
       ),
@@ -399,6 +416,7 @@ class SongCacheService {
     required String tag,
     required String quality,
     required int maxSize,
+    required int maxSongs,
     void Function(int, int)? onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -417,6 +435,11 @@ class SongCacheService {
         await _saveIndex({..._index, song.id: updated});
       }
       return;
+    }
+
+    // 首数预检：已缓存条目已在上面 return，这里数的是新缓存后的总数。
+    if (maxSongs > 0 && cachedCount() + 1 > maxSongs) {
+      throw SongCacheCountLimitExceeded(cachedCount(), maxSongs);
     }
 
     // 容量预检：用歌曲已知 fileSize 粗估（远程转码后实际大小可能有出入，
